@@ -84,7 +84,7 @@ select{width:100%;padding:.5rem;border:1px solid var(--bd);border-radius:6px;fon
 .rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .7rem}
 .rh b{font-size:1.05rem;color:#2c4b6e}
 .tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
-table{border-collapse:collapse;width:100%;min-width:820px}
+table{border-collapse:collapse;width:100%;min-width:900px}
 th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--bd);font-size:.86rem;vertical-align:middle}
 th{background:#edf2f7;color:#334155;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;position:sticky;top:0;user-select:none}
 th:hover{background:#e2e8f0}
@@ -98,6 +98,7 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .inc .t{flex:1;height:8px;background:#e2e8f0;border-radius:5px;overflow:hidden}
 .inc .t i{display:block;height:100%;background:#e11d48;border-radius:5px}
 .inc.zero b{color:var(--ok)}
+.dl{padding:.3rem .75rem;font-size:.78rem}
 .empty{padding:2.5rem;text-align:center;color:var(--mut)}
 #msg{display:none;margin-bottom:1rem;padding:1rem 1.2rem;border-radius:10px;background:var(--penbg);color:#7c2d12;font-size:.9rem}
 @media(max-width:900px){body{padding:1rem}.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
@@ -124,6 +125,7 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
     <aside class="card side">
       <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="search" placeholder="Buscar modelo..." autocomplete="off"></div>
       <div class="lbl">Estado</div><div class="opts" id="fEst"></div>
+      <div class="lbl">Documento</div><div class="opts" id="fDoc"></div>
       <div class="lbl">Unidad de trabajo</div><div class="opts" id="fUt"></div>
       <div class="lbl">Especialidad</div><div class="opts" id="fEsp"></div>
       <div class="lbl">Bloque</div><select id="fBl"></select>
@@ -155,13 +157,14 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 <div id="tip"></div>
 <script>
 // ===== CONFIGURACIÓN =====
-const ARCHIVO = "Resumen_Incidencias.xlsx";   // debe estar en la misma carpeta que este HTML
-const COLS = [["UNIDAD_TRABAJO","UT"],["BLOQUE","Bloque"],["ESP","Esp."],["MODELO","Modelo"],["INCIDENCIAS","Incidencias"],["ESTADO_REV","Estado"]];
+const ARCHIVO = "Resumen_Incidencias.xlsx";
+const ARCHIVO_URLS = "URL_ARCHIVOS.txt";        // "Incidencia_<modelo>.txt: <enlace>" por línea   // debe estar en la misma carpeta que este HTML
+const COLS = [["UNIDAD_TRABAJO","UT"],["BLOQUE","Bloque"],["ESP","Esp."],["MODELO","Modelo"],["INCIDENCIAS","Incidencias"],["ESTADO_REV","Estado"],["DOCUMENTO","Documento"]];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const num = n => Number(n).toLocaleString("es-PE");
-let rows = [], F = {est:"", ut:"", esp:"", bl:""}, sort = {k:4, dir:-1}, cur = [];
+let rows = [], F = {est:"", ut:"", esp:"", bl:"", doc:""}, URLS = {}, sort = {k:4, dir:-1}, cur = [];
 
 // ===== CARGA =====
 function parse(buf){
@@ -172,10 +175,24 @@ function parse(buf){
     ut:String(r[0]).trim(), bl:String(r[1]).trim(), esp:String(r[2]).trim(),
     mod:String(r[3]).trim(), inc:Number(r[4])||0, est:String(r[5]).trim().toUpperCase()
   }));
+  applyUrls();
   if(!rows.length) throw new Error("El archivo no tiene datos en las columnas A a F.");
   $("msg").style.display = "none";
-  F = {est:"", ut:"", esp:"", bl:""}; $("q").value = ""; $("soloInc").checked = false;
+  F = {est:"", ut:"", esp:"", bl:"", doc:""}; $("q").value = ""; $("soloInc").checked = false;
   build(); update();
+}
+// ===== ENLACES A DOCUMENTOS =====
+const key = n => String(n).trim().toLowerCase();
+function applyUrls(){ rows.forEach(r => r.url = URLS[key("Incidencia_" + r.mod)] || ""); }
+async function cargarUrls(){
+  try{
+    const r = await fetch(ARCHIVO_URLS + "?v=" + Date.now()); if(!r.ok) throw new Error("HTTP " + r.status);
+    const map = {};
+    (await r.text()).replace(/^\uFEFF/,"").split(/\r?\n/).forEach(l => {
+      const m = l.trim().split(/:\s+(?=https?:\/\/)/); if(m.length === 2) map[key(m[0])] = m[1].trim();
+    });
+    URLS = map; if(rows.length){ applyUrls(); update(); }
+  }catch(e){ console.warn("No se cargó " + ARCHIVO_URLS, e); }
 }
 async function cargarRemoto(){
   try{
@@ -197,7 +214,7 @@ function chips(el, vals, key){
   $(el).innerHTML = vals.map(v => `<button class="opt" data-k="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join("");
 }
 function build(){
-  chips("fEst", uniq("est"), "est"); chips("fUt", uniq("ut"), "ut"); chips("fEsp", uniq("esp"), "esp");
+  chips("fDoc", ["Con enlace","Sin enlace"], "doc"); chips("fEst", uniq("est"), "est"); chips("fUt", uniq("ut"), "ut"); chips("fEsp", uniq("esp"), "esp");
   $("fBl").innerHTML = '<option value="">Todos</option>' + uniq("bl").map(b => `<option>${esc(b)}</option>`).join("");
   $("thead").innerHTML = COLS.map((c,i) => `<th data-s="${i}">${c[1]} <i class="fa-solid fa-sort" style="opacity:.4"></i></th>`).join("");
 }
@@ -209,7 +226,7 @@ document.addEventListener("click", e => {
 });
 $("fBl").onchange = e => { F.bl = e.target.value; update(); };
 $("q").oninput = update; $("soloInc").onchange = update;
-$("clear").onclick = () => { F = {est:"",ut:"",esp:"",bl:""}; $("q").value = ""; $("soloInc").checked = false; update(); };
+$("clear").onclick = () => { F = {est:"",ut:"",esp:"",bl:"",doc:""}; $("q").value = ""; $("soloInc").checked = false; update(); };
 
 // ===== RENDER =====
 function filtered(skip){
@@ -217,12 +234,12 @@ function filtered(skip){
   const q = $("q").value.trim().toLowerCase();
   return rows.filter(r =>
     (sk.includes("ut") || !F.ut || r.ut===F.ut) && (sk.includes("esp") || !F.esp || r.esp===F.esp) &&
-    (!F.est || r.est===F.est) && (sk.includes("bl") || !F.bl || r.bl===F.bl) &&
+    (!F.est || r.est===F.est) && (!F.doc || (F.doc==="Con enlace") === !!r.url) && (sk.includes("bl") || !F.bl || r.bl===F.bl) &&
     (!$("soloInc").checked || r.inc>0) && (!q || (r.mod+" "+r.bl+" "+r.esp+" "+r.ut).toLowerCase().includes(q)));
 }
 function update(){
   cur = filtered();
-  const keys = ["ut","bl","esp","mod","inc","est"], k = keys[sort.k];
+  const keys = ["ut","bl","esp","mod","inc","est","url"], k = keys[sort.k];
   cur.sort((a,b) => (typeof a[k]==="number" ? a[k]-b[k] : String(a[k]).localeCompare(String(b[k]),"es",{numeric:true})) * sort.dir);
   document.querySelectorAll(".opt[data-k]").forEach(b => b.classList.toggle("on", F[b.dataset.k] === b.dataset.v));
   $("fBl").value = F.bl;
@@ -232,7 +249,7 @@ function update(){
 let prevK=[];
 function kpis(){
   const tot = cur.reduce((s,r) => s+r.inc, 0), ok = cur.filter(r => r.est==="OK").length;
-  const d = [["", cur.length, "modelos"],["", tot, "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"]];
+  const d = [["", cur.length, "modelos"],["", tot, "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"],["", cur.filter(r => r.url).length, "con documento"]];
   $("kpis").innerHTML = d.map(([c,n,t]) => `<div class="kpi ${c}"><b>0</b><span>${t}</span></div>`).join("");
   document.querySelectorAll(".kpi b").forEach((el,i) => {
     const from = prevK[i]||0, to = d[i][1], t0 = performance.now();
@@ -288,7 +305,7 @@ function bars(){
   }
   if(V.tab==="top"){
     const t = [...cur].sort((a,b) => b.inc-a.inc).filter(r => r.inc>0).slice(0,10), mx = Math.max(1, t[0]?.inc||1);
-    h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
+    h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Abrir documento" style="color:var(--pri)"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:""}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
   }
   $("viz").innerHTML = h;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("[data-w]").forEach(el => el.style.width = el.dataset.w + "%")));
@@ -298,6 +315,7 @@ document.addEventListener("click", e => {
   const v = e.target.closest("[data-viz]"); if(v){ V[v.dataset.viz] = v.dataset.val; return bars(); }
   const hc = e.target.closest("[data-heat]");
   if(hc){ const [u,es] = hc.dataset.heat.split("|"); if(F.ut===u && F.esp===es){ F.ut = ""; F.esp = ""; } else { F.ut = u; F.esp = es; } return update(); }
+  if(e.target.closest("a")) return;
   const tp = e.target.closest("[data-top]");
   if(tp){ $("q").value = $("q").value===tp.dataset.top ? "" : tp.dataset.top; update(); if($("q").value) $("tbody").scrollIntoView({behavior:"smooth",block:"center"}); }
 });
@@ -310,20 +328,22 @@ document.addEventListener("mousemove", e => {
 
 function table(){
   $("count").textContent = `${cur.length} de ${rows.length} modelos`;
-  if(!cur.length){ $("tbody").innerHTML = '<tr><td colspan="6" class="empty">Sin resultados con esos filtros.</td></tr>'; return; }
+  if(!cur.length){ $("tbody").innerHTML = '<tr><td colspan="7" class="empty">Sin resultados con esos filtros.</td></tr>'; return; }
   const mx = Math.max(1, ...cur.map(r => r.inc));
   $("tbody").innerHTML = cur.map(r => `<tr>
     <td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td>
     <td class="mod">${esc(r.mod)}</td>
     <td><div class="inc${r.inc?"":" zero"}"><b>${num(r.inc)}</b><span class="t"><i style="width:${r.inc/mx*100}%"></i></span></div></td>
-    <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td></tr>`).join("");
+    <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td>
+    <td>${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</a>` : '<span style="color:#cbd5e1" title="Sin enlace en URL_ARCHIVOS.txt">—</span>'}</td></tr>`).join("");
 }
 $("xls").onclick = () => {
-  const d = cur.map(r => ({UNIDAD_TRABAJO:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, ESTADO_REV:r.est}));
+  const d = cur.map(r => ({UNIDAD_TRABAJO:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, ESTADO_REV:r.est, DOCUMENTO:r.url}));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d), "Incidencias");
   XLSX.writeFile(wb, "incidencias_filtradas.xlsx");
 };
 
+cargarUrls();
 cargarRemoto();
 </script>
 </body>
