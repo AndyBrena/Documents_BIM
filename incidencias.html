@@ -242,7 +242,7 @@ function kpis(){
 }
 
 // ===== VISUALIZACIONES =====
-const V = {tab:"bar", by:"esp", met:"inc"};
+const V = {tab:"heat", by:"esp", met:"inc"};
 const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
 const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
 const unit = () => V.met==="inc" ? "incidencias" : "modelos";
@@ -254,7 +254,7 @@ function groups(){
   return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 function bars(){
-  seg("sTab",[["bar","▤ Barras"],["donut","◔ Dona"],["heat","▦ Mapa de calor"],["top","★ Top 10"]],"tab");
+  seg("sTab",[["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
   seg("sBy",[["esp","Especialidad"],["ut","UT"],["bl","Bloque"]],"by");
   seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
   $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
