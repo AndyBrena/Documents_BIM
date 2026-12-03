@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Incidencias de Modelos | SupervisionWeb</title>
+<link rel="icon" type="image/webp" href="cesel_logotipo.webp">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+:root{--bg:#f4f8f9;--card:#fff;--tx:#2b3a4a;--mut:#64748b;--bd:#e2e8f0;--pri:#1a5293;--pri2:#123c6d;--ok:#15803d;--okbg:#dcfce7;--pen:#b45309;--penbg:#fef3c7}
+body{background:var(--bg);color:var(--tx);min-height:100vh;padding:2rem}
+.wrap{max-width:1400px;margin:auto}
+.header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.brand{display:flex;align-items:center;gap:1.2rem}
+.brand img{height:46px;padding-right:1.2rem;border-right:2px solid #cbd5e1;object-fit:contain}
+.brand h1{font-size:1.6rem;color:#1a4175;letter-spacing:-.5px}
+.brand p{color:var(--mut);font-size:.92rem}
+.btn{display:inline-flex;align-items:center;gap:.5rem;background:#e2e8f0;color:#334155;border:none;padding:.5rem .9rem;border-radius:6px;font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:none;transition:.2s}
+.btn:hover{background:#cbd5e1}
+.btn.pri{background:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.2rem}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.kpi b{display:block;font-size:1.9rem;color:#1a4175}
+.kpi span{font-size:.82rem;color:var(--mut)}
+.kpi.ok b{color:var(--ok)}.kpi.pen b{color:var(--pen)}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.2rem;align-items:start}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1.1rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
+.side{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+.search{position:relative;margin-bottom:.6rem}
+.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.search input{width:100%;padding:.65rem .75rem .65rem 2.2rem;border:1px solid var(--bd);border-radius:6px;background:#f8fafc;font-size:.9rem;outline:none}
+.search input:focus{border-color:var(--pri)}
+.lbl{font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:.9rem 0 .35rem}
+.opts{display:flex;flex-wrap:wrap;gap:.35rem}
+.opt{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:.25rem .7rem;font-size:.8rem;cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri)}
+.opt.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+select{width:100%;padding:.5rem;border:1px solid var(--bd);border-radius:6px;font-size:.88rem;background:#fff;color:var(--tx)}
+.sw{display:flex;align-items:center;gap:.5rem;font-size:.85rem;margin-top:.9rem;cursor:pointer}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.4rem}
+.bars h3{font-size:.9rem;color:#2c4b6e;margin-bottom:.5rem}
+.bar{display:grid;grid-template-columns:48px 1fr 56px;gap:.5rem;align-items:center;font-size:.8rem;padding:2px 0;cursor:pointer}
+.bar .t{height:11px;background:#e2e8f0;border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--pri);border-radius:6px}
+.bar.on{font-weight:700}.bar.on .t i{background:#e11d48}
+.bar span:last-child{text-align:right}
+.rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .7rem}
+.rh b{font-size:1.05rem;color:#2c4b6e}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px}
+th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--bd);font-size:.86rem;vertical-align:middle}
+th{background:#edf2f7;color:#334155;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;position:sticky;top:0;user-select:none}
+th:hover{background:#e2e8f0}
+tbody tr:hover{background:#f1f6fb}
+td.mod{word-break:break-all;font-size:.8rem;color:#475569}
+.badge{display:inline-block;padding:.15rem .65rem;border-radius:999px;font-size:.74rem;font-weight:700}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.pen{background:var(--penbg);color:var(--pen)}
+.tag{background:#e6efff;color:var(--pri);border-radius:6px;padding:.1rem .5rem;font-weight:600;font-size:.8rem}
+.inc{display:flex;align-items:center;gap:.5rem;min-width:130px}
+.inc b{min-width:44px;text-align:right}
+.inc .t{flex:1;height:8px;background:#e2e8f0;border-radius:5px;overflow:hidden}
+.inc .t i{display:block;height:100%;background:#e11d48;border-radius:5px}
+.inc.zero b{color:var(--ok)}
+.empty{padding:2.5rem;text-align:center;color:var(--mut)}
+#msg{display:none;margin-bottom:1rem;padding:1rem 1.2rem;border-radius:10px;background:var(--penbg);color:#7c2d12;font-size:.9rem}
+@media(max-width:900px){body{padding:1rem}.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <img src="cesel_logotipo.webp" alt="CESEL">
+      <div><h1>Incidencias de Modelos</h1><p>EOPNP - SUPERVISIÓN · Resumen por modelo, bloque y especialidad</p></div>
+    </div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+      <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
+      <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
+      <input type="file" id="file" accept=".xlsx,.xls" hidden>
+    </div>
+  </header>
+
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="layout">
+    <aside class="card side">
+      <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="search" placeholder="Buscar modelo..." autocomplete="off"></div>
+      <div class="lbl">Estado</div><div class="opts" id="fEst"></div>
+      <div class="lbl">Unidad de trabajo</div><div class="opts" id="fUt"></div>
+      <div class="lbl">Especialidad</div><div class="opts" id="fEsp"></div>
+      <div class="lbl">Bloque</div><select id="fBl"></select>
+      <label class="sw"><input type="checkbox" id="soloInc"> Solo modelos con incidencias</label>
+      <button class="btn" id="clear" style="margin-top:1rem;width:100%;justify-content:center"><i class="fa-solid fa-xmark"></i> Limpiar filtros</button>
+    </aside>
+
+    <main style="min-width:0">
+      <div class="card">
+        <div class="bars" id="bars"></div>
+        <div style="font-size:.75rem;color:var(--mut);margin-top:.8rem">Incidencias según los filtros activos. Haz clic en una barra para filtrar.</div>
+      </div>
+      <div class="rh">
+        <b id="count"></b>
+        <button class="btn pri" id="xls"><i class="fa-solid fa-download"></i> Exportar Excel</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody>
+      </table></div>
+    </main>
+  </div>
+</div>
+
+<script>
+// ===== CONFIGURACIÓN =====
+const ARCHIVO = "Resumen_Incidencias.xlsx";   // debe estar en la misma carpeta que este HTML
+const COLS = [["UNIDAD_TRABAJO","UT"],["BLOQUE","Bloque"],["ESP","Esp."],["MODELO","Modelo"],["INCIDENCIAS","Incidencias"],["ESTADO_REV","Estado"]];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const num = n => Number(n).toLocaleString("es-PE");
+let rows = [], F = {est:"", ut:"", esp:"", bl:""}, sort = {k:4, dir:-1}, cur = [];
+
+// ===== CARGA =====
+function parse(buf){
+  const wb = XLSX.read(buf, {type:"array"});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", range:0}).map(r => r.slice(0,6));  // columnas A a F
+  rows = data.slice(1).filter(r => String(r[3]).trim()).map(r => ({
+    ut:String(r[0]).trim(), bl:String(r[1]).trim(), esp:String(r[2]).trim(),
+    mod:String(r[3]).trim(), inc:Number(r[4])||0, est:String(r[5]).trim().toUpperCase()
+  }));
+  if(!rows.length) throw new Error("El archivo no tiene datos en las columnas A a F.");
+  $("msg").style.display = "none";
+  F = {est:"", ut:"", esp:"", bl:""}; $("q").value = ""; $("soloInc").checked = false;
+  build(); update();
+}
+async function cargarRemoto(){
+  try{
+    const r = await fetch(ARCHIVO + "?v=" + Date.now());
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    parse(await r.arrayBuffer());
+  }catch(e){
+    const m = $("msg"); m.style.display = "block";
+    m.innerHTML = `<b>No pude cargar “${ARCHIVO}” automáticamente.</b> Verifica que esté en la misma carpeta del HTML en GitHub (y que estés usando GitHub Pages, no abriendo el archivo desde tu disco). Mientras tanto, usa <b>“Cargar otro Excel”</b>.`;
+  }
+}
+$("manual").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = ev => { try{ parse(new Uint8Array(ev.target.result)) }catch(err){ alert(err.message) } }; r.readAsArrayBuffer(f); e.target.value = ""; };
+
+// ===== FILTROS =====
+const uniq = k => [...new Set(rows.map(r => r[k]).filter(Boolean))].sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
+function chips(el, vals, key){
+  $(el).innerHTML = vals.map(v => `<button class="opt" data-k="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+}
+function build(){
+  chips("fEst", uniq("est"), "est"); chips("fUt", uniq("ut"), "ut"); chips("fEsp", uniq("esp"), "esp");
+  $("fBl").innerHTML = '<option value="">Todos</option>' + uniq("bl").map(b => `<option>${esc(b)}</option>`).join("");
+  $("thead").innerHTML = COLS.map((c,i) => `<th data-s="${i}">${c[1]} <i class="fa-solid fa-sort" style="opacity:.4"></i></th>`).join("");
+}
+const toggle = (k,v) => { F[k] = F[k] === v ? "" : v; update(); };
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-k]"); if(o) return toggle(o.dataset.k, o.dataset.v);
+  const h = e.target.closest("th[data-s]");
+  if(h){ const k = +h.dataset.s; sort = {k, dir: sort.k === k ? -sort.dir : (k === 4 ? -1 : 1)}; update(); }
+});
+$("fBl").onchange = e => { F.bl = e.target.value; update(); };
+$("q").oninput = update; $("soloInc").onchange = update;
+$("clear").onclick = () => { F = {est:"",ut:"",esp:"",bl:""}; $("q").value = ""; $("soloInc").checked = false; update(); };
+
+// ===== RENDER =====
+function filtered(skip){
+  const q = $("q").value.trim().toLowerCase();
+  return rows.filter(r =>
+    (skip==="ut" || !F.ut || r.ut===F.ut) && (skip==="esp" || !F.esp || r.esp===F.esp) &&
+    (!F.est || r.est===F.est) && (!F.bl || r.bl===F.bl) &&
+    (!$("soloInc").checked || r.inc>0) && (!q || (r.mod+" "+r.bl+" "+r.esp+" "+r.ut).toLowerCase().includes(q)));
+}
+function update(){
+  cur = filtered();
+  const keys = ["ut","bl","esp","mod","inc","est"], k = keys[sort.k];
+  cur.sort((a,b) => (typeof a[k]==="number" ? a[k]-b[k] : String(a[k]).localeCompare(String(b[k]),"es",{numeric:true})) * sort.dir);
+  document.querySelectorAll(".opt[data-k]").forEach(b => b.classList.toggle("on", F[b.dataset.k] === b.dataset.v));
+  $("fBl").value = F.bl;
+  document.querySelectorAll("th[data-s] i").forEach((i,n) => i.className = "fa-solid " + (n===sort.k ? (sort.dir>0?"fa-sort-up":"fa-sort-down") : "fa-sort"));
+  kpis(); bars(); table();
+}
+function kpis(){
+  const tot = cur.reduce((s,r) => s+r.inc, 0), ok = cur.filter(r => r.est==="OK").length;
+  $("kpis").innerHTML = [["", cur.length, "modelos"],["", num(tot), "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"]]
+    .map(([c,n,t]) => `<div class="kpi ${c}"><b>${n}</b><span>${t}</span></div>`).join("");
+}
+function bars(){
+  const blk = (title, key) => {
+    const m = {}; filtered(key).forEach(r => m[r[key]] = (m[r[key]]||0) + r.inc);
+    const d = Object.entries(m).sort((a,b) => b[1]-a[1]), mx = Math.max(1, ...d.map(x => x[1]));
+    return `<div><h3>${title}</h3>${d.map(([n,v]) => `<div class="bar${F[key]===n?" on":""}" data-k="${key}" data-v="${esc(n)}"><span>${esc(n)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span>${num(v)}</span></div>`).join("")}</div>`;
+  };
+  $("bars").innerHTML = blk("Incidencias por especialidad","esp") + blk("Incidencias por unidad de trabajo","ut");
+}
+function table(){
+  $("count").textContent = `${cur.length} de ${rows.length} modelos`;
+  if(!cur.length){ $("tbody").innerHTML = '<tr><td colspan="6" class="empty">Sin resultados con esos filtros.</td></tr>'; return; }
+  const mx = Math.max(1, ...cur.map(r => r.inc));
+  $("tbody").innerHTML = cur.map(r => `<tr>
+    <td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td>
+    <td class="mod">${esc(r.mod)}</td>
+    <td><div class="inc${r.inc?"":" zero"}"><b>${num(r.inc)}</b><span class="t"><i style="width:${r.inc/mx*100}%"></i></span></div></td>
+    <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td></tr>`).join("");
+}
+$("xls").onclick = () => {
+  const d = cur.map(r => ({UNIDAD_TRABAJO:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, ESTADO_REV:r.est}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d), "Incidencias");
+  XLSX.writeFile(wb, "incidencias_filtradas.xlsx");
+};
+
+cargarRemoto();
+</script>
+</body>
+</html>
