@@ -40,13 +40,47 @@ body{background:var(--bg);color:var(--tx);min-height:100vh;padding:2rem}
 .opt.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 select{width:100%;padding:.5rem;border:1px solid var(--bd);border-radius:6px;font-size:.88rem;background:#fff;color:var(--tx)}
 .sw{display:flex;align-items:center;gap:.5rem;font-size:.85rem;margin-top:.9rem;cursor:pointer}
-.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.4rem}
-.bars h3{font-size:.9rem;color:#2c4b6e;margin-bottom:.5rem}
-.bar{display:grid;grid-template-columns:48px 1fr 56px;gap:.5rem;align-items:center;font-size:.8rem;padding:2px 0;cursor:pointer}
-.bar .t{height:11px;background:#e2e8f0;border-radius:6px;overflow:hidden}
-.bar .t i{display:block;height:100%;background:var(--pri);border-radius:6px}
-.bar.on{font-weight:700}.bar.on .t i{background:#e11d48}
-.bar span:last-child{text-align:right}
+.vctl{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1rem}
+.seg{display:inline-flex;background:#edf2f7;border-radius:8px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;padding:.35rem .8rem;border-radius:6px;font-size:.8rem;font-weight:600;color:#475569;cursor:pointer;transition:.15s}
+.seg button:hover{color:#1a4175}
+.seg button.on{background:#fff;color:var(--pri);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.vnote{font-size:.75rem;color:var(--mut);margin-top:.8rem}
+.vb{max-height:340px;overflow:auto;padding-right:6px}
+.bar{display:grid;grid-template-columns:64px 1fr 66px 38px;gap:.6rem;align-items:center;font-size:.84rem;padding:4px 6px;border-radius:6px;cursor:pointer;transition:background .15s}
+.bar:hover{background:#eef4fb}
+.bar .t{height:16px;background:#e2e8f0;border-radius:8px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1a5293,#3b82c4);border-radius:8px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar.on{background:#fff1f3;font-weight:700}.bar.on .t i{background:linear-gradient(90deg,#e11d48,#fb7185)}
+.bar span:nth-child(3){text-align:right}.bar em{font-style:normal;color:var(--mut);font-size:.74rem;text-align:right}
+.donut{display:flex;gap:2rem;align-items:center;flex-wrap:wrap;justify-content:center}
+.donut svg{width:240px;height:240px}
+.sl{cursor:pointer;transition:stroke-width .2s,opacity .2s;fill:none;stroke-width:28}
+.sl:hover{stroke-width:36}
+.donut.has-on .sl:not(.on){opacity:.35}
+.dc{text-anchor:middle;fill:#1a4175;font-weight:700}
+.lg{display:flex;flex-direction:column;gap:2px;min-width:200px}
+.lg div{display:flex;align-items:center;gap:.6rem;font-size:.84rem;padding:3px 8px;border-radius:6px;cursor:pointer}
+.lg div:hover{background:#eef4fb}.lg div.on{background:#fff1f3;font-weight:700}
+.lg i{width:12px;height:12px;border-radius:3px;flex:none}
+.lg span{margin-left:auto;color:var(--mut)}
+.heat{border-collapse:separate;border-spacing:4px;width:100%;min-width:0}
+.heat th{background:none;position:static;cursor:default;font-size:.74rem;color:#475569;border:none;padding:.3rem;text-align:center}
+.heat th:hover{background:none}
+.heat td.c{border:none;text-align:center;border-radius:8px;cursor:pointer;font-weight:700;font-size:.82rem;padding:.7rem .3rem;transition:transform .15s,box-shadow .15s;color:#1a4175}
+.heat td.c:hover{transform:scale(1.08);box-shadow:0 4px 12px rgba(0,0,0,.25);position:relative;z-index:2}
+.heat td.c.on{outline:3px solid #e11d48;outline-offset:-1px}
+.heat td.c.z{background:#f1f5f9;color:#cbd5e1;cursor:default}
+.top{display:flex;flex-direction:column;gap:4px}
+.ti{display:grid;grid-template-columns:28px minmax(0,1fr) 70px;gap:.6rem;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;transition:background .15s}
+.ti:hover{background:#eef4fb}.ti.on{background:#fff1f3}
+.ti .n{width:24px;height:24px;border-radius:50%;background:#e6efff;color:var(--pri);font-weight:700;font-size:.75rem;display:grid;place-items:center}
+.ti .m{font-size:.78rem;word-break:break-all;color:#334155}
+.ti .t{height:6px;background:#e2e8f0;border-radius:4px;margin-top:4px;overflow:hidden}
+.ti .t i{display:block;height:100%;width:0;background:#e11d48;border-radius:4px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.ti b{text-align:right;font-size:.9rem}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#1e293b;color:#fff;padding:.45rem .7rem;border-radius:8px;font-size:.78rem;line-height:1.4;opacity:0;transition:opacity .12s;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#tip.on{opacity:1}
 .rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .7rem}
 .rh b{font-size:1.05rem;color:#2c4b6e}
 .tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
@@ -99,8 +133,13 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 
     <main style="min-width:0">
       <div class="card">
-        <div class="bars" id="bars"></div>
-        <div style="font-size:.75rem;color:var(--mut);margin-top:.8rem">Incidencias según los filtros activos. Haz clic en una barra para filtrar.</div>
+        <div class="vctl">
+          <div class="seg" id="sTab"></div>
+          <div class="seg" id="sBy"></div>
+          <div class="seg" id="sMet"></div>
+        </div>
+        <div id="viz"></div>
+        <div class="vnote" id="vnote"></div>
       </div>
       <div class="rh">
         <b id="count"></b>
@@ -113,6 +152,7 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
   </div>
 </div>
 
+<div id="tip"></div>
 <script>
 // ===== CONFIGURACIÓN =====
 const ARCHIVO = "Resumen_Incidencias.xlsx";   // debe estar en la misma carpeta que este HTML
@@ -173,10 +213,11 @@ $("clear").onclick = () => { F = {est:"",ut:"",esp:"",bl:""}; $("q").value = "";
 
 // ===== RENDER =====
 function filtered(skip){
+  const sk = Array.isArray(skip) ? skip : [skip];
   const q = $("q").value.trim().toLowerCase();
   return rows.filter(r =>
-    (skip==="ut" || !F.ut || r.ut===F.ut) && (skip==="esp" || !F.esp || r.esp===F.esp) &&
-    (!F.est || r.est===F.est) && (!F.bl || r.bl===F.bl) &&
+    (sk.includes("ut") || !F.ut || r.ut===F.ut) && (sk.includes("esp") || !F.esp || r.esp===F.esp) &&
+    (!F.est || r.est===F.est) && (sk.includes("bl") || !F.bl || r.bl===F.bl) &&
     (!$("soloInc").checked || r.inc>0) && (!q || (r.mod+" "+r.bl+" "+r.esp+" "+r.ut).toLowerCase().includes(q)));
 }
 function update(){
@@ -188,19 +229,85 @@ function update(){
   document.querySelectorAll("th[data-s] i").forEach((i,n) => i.className = "fa-solid " + (n===sort.k ? (sort.dir>0?"fa-sort-up":"fa-sort-down") : "fa-sort"));
   kpis(); bars(); table();
 }
+let prevK=[];
 function kpis(){
   const tot = cur.reduce((s,r) => s+r.inc, 0), ok = cur.filter(r => r.est==="OK").length;
-  $("kpis").innerHTML = [["", cur.length, "modelos"],["", num(tot), "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"]]
-    .map(([c,n,t]) => `<div class="kpi ${c}"><b>${n}</b><span>${t}</span></div>`).join("");
+  const d = [["", cur.length, "modelos"],["", tot, "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"]];
+  $("kpis").innerHTML = d.map(([c,n,t]) => `<div class="kpi ${c}"><b>0</b><span>${t}</span></div>`).join("");
+  document.querySelectorAll(".kpi b").forEach((el,i) => {
+    const from = prevK[i]||0, to = d[i][1], t0 = performance.now();
+    const step = t => { const k = Math.min(1,(t-t0)/450), e = 1-Math.pow(1-k,3); el.textContent = num(Math.round(from+(to-from)*e)); if(k<1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); prevK[i] = to;
+  });
+}
+
+// ===== VISUALIZACIONES =====
+const V = {tab:"bar", by:"esp", met:"inc"};
+const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
+const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
+const unit = () => V.met==="inc" ? "incidencias" : "modelos";
+function seg(el, items, key){
+  $(el).innerHTML = items.map(([v,l]) => `<button data-viz="${key}" data-val="${v}" class="${V[key]===v?"on":""}">${l}</button>`).join("");
+}
+function groups(){
+  const m = {}; filtered(V.by).forEach(r => m[r[V.by]] = (m[r[V.by]]||0) + (V.met==="inc" ? r.inc : 1));
+  return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 function bars(){
-  const blk = (title, key) => {
-    const m = {}; filtered(key).forEach(r => m[r[key]] = (m[r[key]]||0) + r.inc);
-    const d = Object.entries(m).sort((a,b) => b[1]-a[1]), mx = Math.max(1, ...d.map(x => x[1]));
-    return `<div><h3>${title}</h3>${d.map(([n,v]) => `<div class="bar${F[key]===n?" on":""}" data-k="${key}" data-v="${esc(n)}"><span>${esc(n)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span>${num(v)}</span></div>`).join("")}</div>`;
-  };
-  $("bars").innerHTML = blk("Incidencias por especialidad","esp") + blk("Incidencias por unidad de trabajo","ut");
+  seg("sTab",[["bar","▤ Barras"],["donut","◔ Dona"],["heat","▦ Mapa de calor"],["top","★ Top 10"]],"tab");
+  seg("sBy",[["esp","Especialidad"],["ut","UT"],["bl","Bloque"]],"by");
+  seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
+  $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
+  $("sMet").style.display = V.tab==="top" ? "none" : "";
+  const notes = {bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
+    donut:"Haz clic en una porción o en la leyenda para filtrar.",
+    heat:"Cada celda cruza UT × Especialidad. Haz clic para filtrar ambas a la vez.",
+    top:"Los 10 modelos con más incidencias según tus filtros. Haz clic para ubicarlo en la tabla."};
+  $("vnote").textContent = notes[V.tab];
+  const g = groups(), tot = g.reduce((s,x) => s+x[1],0) || 1;
+  let h = "";
+  if(V.tab==="bar"){
+    const mx = Math.max(1,...g.map(x => x[1]));
+    h = '<div class="vb">' + g.map(([n,v]) => `<div class="bar${F[V.by]===n?" on":""}" data-k="${V.by}" data-v="${esc(n)}" data-tip="<b>${esc(n)}</b><br>${num(v)} ${unit()} · ${(v/tot*100).toFixed(1)}%"><span>${esc(n)}</span><span class="t"><i data-w="${v/mx*100}"></i></span><span>${num(v)}</span><em>${(v/tot*100).toFixed(0)}%</em></div>`).join("") + "</div>";
+  }
+  if(V.tab==="donut"){
+    let d = g.slice(0,8); const rest = g.slice(8).reduce((s,x) => s+x[1],0); if(rest) d.push(["Otros",rest]);
+    const R = 70, C = 2*Math.PI*R; let off = 0;
+    const arcs = d.map(([n,v],i) => { const len = v/tot*C, on = F[V.by]===n;
+      const a = `<circle class="sl${on?" on":""}" cx="100" cy="100" r="${R}" stroke="${PAL[i]}" stroke-dasharray="${Math.max(0,len-1.5)} ${C-len+1.5}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)" ${n==="Otros"?"":`data-k="${V.by}" data-v="${esc(n)}"`} data-tip="<b>${esc(n)}</b><br>${num(v)} ${unit()} · ${(v/tot*100).toFixed(1)}%"/>`; off += len; return a; }).join("");
+    h = `<div class="donut${F[V.by]?" has-on":""}"><svg viewBox="0 0 200 200">${arcs}<text class="dc" x="100" y="98" font-size="22">${num(tot)}</text><text class="dc" x="100" y="118" font-size="10" style="fill:#64748b;font-weight:400">${unit()}</text></svg>
+      <div class="lg">${d.map(([n,v],i) => `<div class="${F[V.by]===n?"on":""}" ${n==="Otros"?"":`data-k="${V.by}" data-v="${esc(n)}"`}><i style="background:${PAL[i]}"></i>${esc(n)}<span>${num(v)} · ${(v/tot*100).toFixed(0)}%</span></div>`).join("")}</div></div>`;
+  }
+  if(V.tab==="heat"){
+    const base = filtered(["ut","esp"]), uts = [...new Set(base.map(r => r.ut))].sort(), esps = [...new Set(base.map(r => r.esp))].sort();
+    const m = {}; base.forEach(r => { const k = r.ut+"|"+r.esp; m[k] = (m[k]||0) + (V.met==="inc" ? r.inc : 1); });
+    const mx = Math.max(1,...Object.values(m));
+    h = '<div class="tw" style="border:none"><table class="heat"><tr><th></th>'+esps.map(e => `<th>${esc(e)}</th>`).join("")+"</tr>"+
+      uts.map(u => `<tr><th>${esc(u)}</th>`+esps.map(e => { const v = m[u+"|"+e]||0, a = v ? .12+.88*Math.sqrt(v/mx) : 0, on = F.ut===u && F.esp===e;
+        return v ? `<td class="c${on?" on":""}" data-heat="${esc(u)}|${esc(e)}" style="background:rgba(26,82,147,${a.toFixed(2)});color:${a>.5?"#fff":"#1a4175"}" data-tip="<b>${esc(u)} · ${esc(e)}</b><br>${num(v)} ${unit()}">${num(v)}</td>` : '<td class="c z">–</td>'; }).join("")+"</tr>").join("")+"</table></div>";
+  }
+  if(V.tab==="top"){
+    const t = [...cur].sort((a,b) => b.inc-a.inc).filter(r => r.inc>0).slice(0,10), mx = Math.max(1, t[0]?.inc||1);
+    h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
+  }
+  $("viz").innerHTML = h;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("[data-w]").forEach(el => el.style.width = el.dataset.w + "%")));
 }
+// controles, celdas y tooltip
+document.addEventListener("click", e => {
+  const v = e.target.closest("[data-viz]"); if(v){ V[v.dataset.viz] = v.dataset.val; return bars(); }
+  const hc = e.target.closest("[data-heat]");
+  if(hc){ const [u,es] = hc.dataset.heat.split("|"); if(F.ut===u && F.esp===es){ F.ut = ""; F.esp = ""; } else { F.ut = u; F.esp = es; } return update(); }
+  const tp = e.target.closest("[data-top]");
+  if(tp){ $("q").value = $("q").value===tp.dataset.top ? "" : tp.dataset.top; update(); if($("q").value) $("tbody").scrollIntoView({behavior:"smooth",block:"center"}); }
+});
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]"), tip = $("tip");
+  if(!t){ tip.classList.remove("on"); return; }
+  tip.innerHTML = t.dataset.tip; tip.classList.add("on");
+  tip.style.left = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-10) + "px"; tip.style.top = (e.clientY+16) + "px";
+});
+
 function table(){
   $("count").textContent = `${cur.length} de ${rows.length} modelos`;
   if(!cur.length){ $("tbody").innerHTML = '<tr><td colspan="6" class="empty">Sin resultados con esos filtros.</td></tr>'; return; }
