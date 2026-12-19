@@ -103,6 +103,23 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .dl{padding:.3rem .75rem;font-size:.78rem}
 .empty{padding:2.5rem;text-align:center;color:var(--mut)}
 #msg{display:none;margin-bottom:1rem;padding:1rem 1.2rem;border-radius:10px;background:var(--penbg);color:#7c2d12;font-size:.9rem}
+.cfg{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:flex-end;background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:.8rem 1rem}
+.cfg label{display:flex;flex-direction:column;gap:.25rem;font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.cfg input,.cfg select{padding:.4rem .5rem;border:1px solid #cbd5e1;border-radius:6px;font-size:.88rem;width:150px;color:var(--tx);background:#fff}
+.cfg input[type=number]{width:110px}
+.sem{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1rem 0 .6rem}
+.sm{border-radius:10px;padding:.8rem 1rem}.sm b{display:block;font-size:1.6rem}.sm span{font-size:.8rem;font-weight:700}.sm small{display:block;font-size:.72rem;opacity:.8;margin-top:.15rem}
+.cjn{font-size:.88rem;background:#eef4fb;border-left:4px solid var(--pri);padding:.6rem .9rem;border-radius:0 8px 8px 0;margin:.6rem 0 .8rem}
+.cj{border:1px solid var(--bd);border-radius:8px;margin-bottom:.4rem;background:#fff}
+.cj summary{display:grid;grid-template-columns:72px minmax(0,1fr) 74px 84px 78px 150px;gap:.5rem;align-items:center;padding:.55rem .8rem;cursor:pointer;font-size:.84rem;list-style:none}
+.cj summary::-webkit-details-marker{display:none}
+.cj summary:hover{background:#f1f6fb}
+.cj .id{font-weight:700;color:var(--pri)}.cj .nm{font-weight:600}
+.cj .nu{text-align:right}.cj .pc{display:flex;gap:3px;justify-content:flex-end}
+.cj .pc i{font-style:normal;font-size:.7rem;font-weight:700;border-radius:999px;padding:.05rem .45rem}
+.cj.core{border-left:4px solid #e11d48}
+.cj .dt{padding:0 .8rem .7rem}
+@media(max-width:900px){.sem{grid-template-columns:1fr}.cj summary{grid-template-columns:60px 1fr 70px}.cj summary>:nth-child(n+4){display:none}}
 .mo{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow:auto}
 .mo.on{display:flex}
 .md{background:#fff;border-radius:14px;width:100%;max-width:980px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -181,6 +198,7 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
     <div class="mh">
       <div><h2>Resumen ejecutivo · Modelos pendientes</h2><p id="moFecha"></p></div>
       <div style="display:flex;gap:.6rem">
+        <button class="btn" id="cjXls"><i class="fa-solid fa-file-excel"></i> Conjuntos (Excel)</button>
         <button class="btn pri" id="pdfBtn"><i class="fa-solid fa-file-pdf"></i> Exportar PDF</button>
         <button class="btn" id="moClose"><i class="fa-solid fa-xmark"></i> Cerrar</button>
       </div>
@@ -378,24 +396,79 @@ $("xls").onclick = () => {
 };
 
 // ===== RESUMEN EJECUTIVO (solo modelos pendientes) =====
+// ---- Línea base de prioridad (configurable y guardada en el navegador)
+const CFG0 = {alta:1000, media:200, modo:"utesp", cap:2000};
+let CFG = {...CFG0};
+try{ Object.assign(CFG, JSON.parse(localStorage.getItem("incCfg")||"{}")); }catch(e){}
+const saveCfg = () => { try{ localStorage.setItem("incCfg", JSON.stringify(CFG)); }catch(e){} };
+const MODOS = {utesp:"UT × Especialidad", utbl:"UT × Bloque", ut:"Solo UT", esp:"Solo Especialidad", cap:"Por capacidad (paquetes UT × Esp.)"};
+const PR = {Alta:{c:"#be123c",bg:"#ffe4e6",rgb:[190,18,60]}, Media:{c:"#b45309",bg:"#fef3c7",rgb:[180,83,9]}, Baja:{c:"#15803d",bg:"#dcfce7",rgb:[21,128,61]}};
+const medEf = () => Math.min(CFG.media, CFG.alta);
+const prio = inc => inc >= CFG.alta ? "Alta" : inc >= medEf() ? "Media" : "Baja";
+const pbadge = p => `<span class="badge" style="background:${PR[p].bg};color:${PR[p].c}">${p}</span>`;
+const rangoTxt = p => p==="Alta" ? `≥ ${num(CFG.alta)} incid. por modelo` : p==="Media" ? `${num(medEf())} a ${num(Math.max(medEf(),CFG.alta-1))} incid.` : `< ${num(medEf())} incid.`;
 const esPend = r => r.est !== "OK";
+const cmpUE = (a,b) => a.ut.localeCompare(b.ut,"es",{numeric:true}) || a.esp.localeCompare(b.esp,"es") || a.bl.localeCompare(b.bl,"es",{numeric:true}) || b.inc-a.inc;
+
+// ---- Conjuntos de ataque: agrupan los pendientes en paquetes de trabajo
+function conjuntos(pen){
+  let sets = [];
+  if(CFG.modo === "cap"){
+    const cap = Math.max(1, CFG.cap), parts = {}; let cur = null, last = "";
+    [...pen].sort(cmpUE).forEach(r => {
+      const g = r.ut + " · " + r.esp;
+      if(!cur || g !== last || (cur.inc + r.inc > cap && cur.models.length)){
+        parts[g] = (parts[g]||0) + 1; cur = {base:g, parte:parts[g], models:[], inc:0}; sets.push(cur); last = g; }
+      cur.models.push(r); cur.inc += r.inc; });
+    sets.forEach(x => x.nombre = parts[x.base] > 1 ? `${x.base} (parte ${x.parte})` : x.base);
+  } else {
+    const kf = {utesp:r => r.ut+" · "+r.esp, utbl:r => r.ut+" · "+r.bl, ut:r => r.ut, esp:r => r.esp}[CFG.modo] || (r => r.ut+" · "+r.esp);
+    const m = {}; pen.forEach(r => { const k = kf(r) || "—"; (m[k] ||= {nombre:k, models:[], inc:0}); m[k].models.push(r); m[k].inc += r.inc; });
+    sets = Object.values(m);
+  }
+  sets.forEach(x => { x.n = x.models.length; x.cnt = {Alta:0,Media:0,Baja:0}; x.models.forEach(r => x.cnt[r.pr]++);
+    x.prio = x.cnt.Alta ? "Alta" : x.cnt.Media ? "Media" : "Baja"; x.models.sort((a,b) => b.inc-a.inc); });
+  sets.sort((a,b) => b.inc-a.inc || b.n-a.n);
+  const tot = sets.reduce((s,x) => s+x.inc, 0) || 1; let acc = 0;
+  sets.forEach((x,i) => { x.id = "CA-" + String(i+1).padStart(2,"0"); x.pct = x.inc/tot*100; x.core = acc/tot*100 < 80; acc += x.inc; x.acum = acc/tot*100; });
+  return sets;
+}
 function resumen(){
-  const pen = rows.filter(esPend), sum = a => a.reduce((s,r) => s+r.inc, 0);
+  const pen = rows.filter(esPend).map(r => ({...r, pr:prio(r.inc)})), sum = a => a.reduce((s,r) => s+r.inc, 0);
   const grp = k => { const m = {}; pen.forEach(r => { const g = m[r[k]||"—"] ||= {n:0, inc:0}; g.n++; g.inc += r.inc; });
     return Object.entries(m).map(([name,v]) => ({name, ...v})).sort((a,b) => b.inc-a.inc || b.n-a.n); };
+  const pp = {Alta:{n:0,inc:0}, Media:{n:0,inc:0}, Baja:{n:0,inc:0}}; pen.forEach(r => { pp[r.pr].n++; pp[r.pr].inc += r.inc; });
   const totInc = sum(rows), penInc = sum(pen);
-  return { pen, tot: rows.length, totInc, penInc,
+  return { pen, pp, tot: rows.length, totInc, penInc,
     pct: rows.length ? pen.length/rows.length*100 : 0, pctInc: totInc ? penInc/totInc*100 : 0,
     prom: pen.length ? penInc/pen.length : 0, ut: grp("ut").sort((a,b) => a.name.localeCompare(b.name,"es",{numeric:true})), esp: grp("esp"),
-    top: [...pen].sort((a,b) => b.inc-a.inc).slice(0,10),
-    lista: [...pen].sort((a,b) => a.ut.localeCompare(b.ut,"es",{numeric:true}) || a.bl.localeCompare(b.bl,"es",{numeric:true}) || b.inc-a.inc),
-    sinInc: pen.filter(r => !r.inc).length };
+    top: [...pen].sort((a,b) => b.inc-a.inc).slice(0,10), sets: conjuntos(pen), sinInc: pen.filter(r => !r.inc).length };
 }
 const fechaHoy = () => new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"});
-function barras(arr, tot){
+const insight = R => { if(!R.sets.length) return "No hay modelos pendientes."; const c = R.sets.filter(x => x.core);
+  return `Los primeros <b>${c.length} de ${R.sets.length} conjuntos</b> acumulan el <b>${c[c.length-1].acum.toFixed(0)}%</b> de las incidencias pendientes (núcleo 80%). Atacarlos primero da el mayor avance con el menor número de frentes.`; };
+
+// ---- Pantalla
+function barras(arr){
   const mx = Math.max(1, ...arr.map(x => x.inc));
   return '<div class="rh2"><span></span><span></span><span>Incid.</span><span>Mod.</span></div>' + arr.map(x =>
     `<div class="rb"><span>${esc(x.name)}</span><span class="t"><i style="width:${x.inc/mx*100}%"></i></span><span>${num(x.inc)}</span><em>${x.n}</em></div>`).join("");
+}
+function renderDin(){
+  const R = resumen();
+  $("cCapL").style.display = CFG.modo === "cap" ? "" : "none";
+  $("cjBox").innerHTML = `
+    <div class="sem">${["Alta","Media","Baja"].map(p => `<div class="sm" style="background:${PR[p].bg};color:${PR[p].c}"><b>${num(R.pp[p].n)}</b><span>Prioridad ${p} · ${num(R.pp[p].inc)} incid.</span><small>${rangoTxt(p)}</small></div>`).join("")}</div>
+    <div class="cjn">${insight(R)}</div>
+    ${R.sets.map(x => `<details class="cj${x.core?" core":""}"><summary>
+      <span class="id">${x.id}</span><span class="nm">${esc(x.nombre)}${x.core?' <span title="Núcleo 80%" style="color:#e11d48">★</span>':""}</span>
+      <span class="nu">${num(x.n)} mod.</span><span class="nu"><b>${num(x.inc)}</b></span><span class="nu" style="color:var(--mut)">${x.acum.toFixed(0)}% acum.</span>
+      <span class="pc">${["Alta","Media","Baja"].filter(p => x.cnt[p]).map(p => `<i style="background:${PR[p].bg};color:${PR[p].c}">${x.cnt[p]} ${p[0]}</i>`).join("")}</span></summary>
+      <div class="dt"><table><thead><tr><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th><th>Prioridad</th></tr></thead><tbody>
+      ${x.models.map(r => `<tr><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right">${num(r.inc)}</td><td>${pbadge(r.pr)}</td></tr>`).join("")}
+      </tbody></table></div></details>`).join("")}`;
+  $("lsBox").innerHTML = `<table><thead><tr><th>#</th><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th><th>Prioridad</th></tr></thead><tbody>
+    ${R.top.map((r,i) => `<tr><td>${i+1}</td><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right"><b>${num(r.inc)}</b></td><td>${pbadge(r.pr)}</td></tr>`).join("")}</tbody></table>`;
 }
 function abrirResumen(){
   if(!rows.length){ alert("Aún no hay datos cargados."); return; }
@@ -408,24 +481,47 @@ function abrirResumen(){
       <div class="kpi"><b>${num(Math.round(R.prom))}</b><span>incidencias por modelo (prom.)</span><small>${num(R.sinInc)} pendientes sin incidencias</small></div>
       <div class="kpi ok"><b>${num(R.tot-R.pen.length)}</b><span>modelos OK</span><small>${(100-R.pct).toFixed(1)}% del total</small></div>
     </div>
+    <h3>Línea base de prioridad y conjuntos de ataque</h3>
+    <div class="cfg">
+      <label>Prioridad Alta desde<input type="number" id="cAlta" min="1" step="50" value="${CFG.alta}"></label>
+      <label>Prioridad Media desde<input type="number" id="cMedia" min="0" step="50" value="${CFG.media}"></label>
+      <label>Agrupar conjuntos por<select id="cModo">${Object.entries(MODOS).map(([k,v]) => `<option value="${k}"${CFG.modo===k?" selected":""}>${v}</option>`).join("")}</select></label>
+      <label id="cCapL">Máx. incidencias por conjunto<input type="number" id="cCap" min="1" step="100" value="${CFG.cap}"></label>
+      <button class="btn" id="cReset"><i class="fa-solid fa-rotate-left"></i> Restablecer</button>
+    </div>
+    <div id="cjBox"></div>
     <div class="mg">
       <div><h3>Pendientes por Unidad de Trabajo</h3>${barras(R.ut)}</div>
       <div><h3>Pendientes por Especialidad</h3>${barras(R.esp)}</div>
     </div>
     <h3>Top 10 modelos pendientes con más incidencias</h3>
-    <div class="ms"><table><thead><tr><th>#</th><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th></tr></thead><tbody>
-      ${R.top.map((r,i) => `<tr><td>${i+1}</td><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right"><b>${num(r.inc)}</b></td></tr>`).join("")}
-    </tbody></table></div>
-    <h3>Listado completo de modelos pendientes (${num(R.pen.length)})</h3>
-    <div class="ms"><table><thead><tr><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th></tr></thead><tbody>
-      ${R.lista.map(r => `<tr><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right">${num(r.inc)}</td></tr>`).join("")}
-    </tbody></table></div>`;
+    <div class="ms" id="lsBox"></div>`;
+  const leer = () => { CFG.alta = Math.max(1, +$("cAlta").value || 1); CFG.media = Math.max(0, +$("cMedia").value || 0);
+    CFG.modo = $("cModo").value; CFG.cap = Math.max(1, +$("cCap").value || 1); saveCfg(); renderDin(); };
+  ["cAlta","cMedia","cCap"].forEach(i => { $(i).oninput = leer; });
+  $("cModo").onchange = leer;
+  $("cAlta").onchange = $("cMedia").onchange = () => { if(CFG.media > CFG.alta){ CFG.media = CFG.alta; $("cMedia").value = CFG.media; } leer(); };
+  $("cReset").onclick = () => { CFG = {...CFG0}; saveCfg(); $("cAlta").value = CFG.alta; $("cMedia").value = CFG.media; $("cModo").value = CFG.modo; $("cCap").value = CFG.cap; renderDin(); };
+  renderDin();
   $("mo").classList.add("on"); document.body.style.overflow = "hidden";
 }
 const cerrarResumen = () => { $("mo").classList.remove("on"); document.body.style.overflow = ""; };
 $("resBtn").onclick = abrirResumen; $("moClose").onclick = cerrarResumen;
 $("mo").addEventListener("mousedown", e => { if(e.target === $("mo")) cerrarResumen(); });
 document.addEventListener("keydown", e => { if(e.key === "Escape") cerrarResumen(); });
+
+// ===== EXPORTAR CONJUNTOS A EXCEL =====
+$("cjXls").onclick = () => {
+  if(!rows.length) return; const R = resumen();
+  const a = R.sets.map(x => ({ID:x.id, CONJUNTO:x.nombre, MODELOS:x.n, INCIDENCIAS:x.inc, PCT_INCID:+x.pct.toFixed(1), PCT_ACUM:+x.acum.toFixed(1), ALTA:x.cnt.Alta, MEDIA:x.cnt.Media, BAJA:x.cnt.Baja, PRIORIDAD:x.prio, NUCLEO_80:x.core?"Sí":"No"}));
+  const b = []; R.sets.forEach(x => x.models.forEach(r => b.push({ID:x.id, CONJUNTO:x.nombre, UT:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, PRIORIDAD:r.pr, DOCUMENTO:r.url})));
+  const c = [{PARAMETRO:"Prioridad Alta desde", VALOR:CFG.alta},{PARAMETRO:"Prioridad Media desde", VALOR:medEf()},{PARAMETRO:"Agrupación", VALOR:MODOS[CFG.modo]},{PARAMETRO:"Máx. incid. por conjunto (solo modo capacidad)", VALOR:CFG.cap},{PARAMETRO:"Fecha de corte", VALOR:fechaHoy()}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a), "Conjuntos");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(b), "Detalle");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(c), "Linea_base");
+  XLSX.writeFile(wb, "Conjuntos_de_ataque_" + new Date().toISOString().slice(0,10) + ".xlsx");
+};
 
 // ===== EXPORTAR PDF =====
 function logoDataUrl(){
@@ -441,6 +537,8 @@ async function exportarPDF(){
   const R = resumen(), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
   const AZ = [26,65,117], NA = [180,83,9], GR = [100,116,139];
+  const colPr = ci => d => { if(d.section==="body" && d.column.index===ci && PR[d.cell.raw]){ d.cell.styles.textColor = PR[d.cell.raw].rgb; d.cell.styles.fontStyle = "bold"; } };
+  const titulo = (t, y) => doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text(t, M, y);
   const logo = await logoDataUrl();
   let x0 = M;
   if(logo){ const lh = 11, lw = lh*logo.w/logo.h; doc.addImage(logo.url,"PNG",M,10,lw,lh); x0 = M+lw+5; }
@@ -448,7 +546,6 @@ async function exportarPDF(){
   doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...GR).text("EOPNP - SUPERVISIÓN · Modelos pendientes · Corte al " + fechaHoy(), x0, 20);
   doc.setDrawColor(203,213,225).line(M,25,W-M,25);
 
-  // KPIs
   const k = [[num(R.pen.length),"Modelos pendientes",R.pct.toFixed(1)+"% de "+num(R.tot)+" modelos",NA],
              [num(R.penInc),"Incidencias en pendientes",R.pctInc.toFixed(1)+"% de "+num(R.totInc)+" totales",[190,18,60]],
              [num(Math.round(R.prom)),"Incid. por modelo (prom.)",num(R.sinInc)+" pendientes sin incidencias",AZ],
@@ -460,9 +557,8 @@ async function exportarPDF(){
     doc.setTextColor(51,65,85).setFont("helvetica","bold").setFontSize(7.5).text(l,x+4,46.5);
     doc.setTextColor(...GR).setFont("helvetica","normal").setFontSize(7).text(sub,x+4,51); });
 
-  // Tablas con barra
   const mkBar = (title, arr, y, color) => {
-    doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text(title, M, y);
+    titulo(title, y);
     const mx = Math.max(1, ...arr.map(a => a.inc));
     doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"grid", head:[["","Modelos pend.","Incidencias","% incid.","Distribución"]],
       body: arr.map(a => [a.name, num(a.n), num(a.inc), (R.penInc ? a.inc/R.penInc*100 : 0).toFixed(1)+"%", ""]),
@@ -475,23 +571,43 @@ async function exportarPDF(){
   let y = mkBar("Pendientes por Unidad de Trabajo", R.ut, 63, [245,158,11]);
   y = mkBar("Pendientes por Especialidad", R.esp, y+9, [59,130,196]);
 
-  // Top 10
-  if(y > H-70){ doc.addPage(); y = 16; } else y += 9;
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text("Top 10 modelos pendientes con más incidencias", M, y);
-  doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid."]],
-    body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
+  if(y > H-85){ doc.addPage(); y = 16; } else y += 9;
+  titulo("Top 10 modelos pendientes con más incidencias", y);
+  doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid.","Prior."]],
+    body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc), r.pr]),
     styles:{fontSize:7.5,cellPadding:1.5,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255},
-    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"}} });
+    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"},6:{cellWidth:14}}, didParseCell: colPr(6) });
 
-  // Listado completo
+  // ---- Línea base y conjuntos de ataque
   doc.addPage();
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(12).text("Detalle de modelos pendientes ("+num(R.pen.length)+")", M, 16);
-  doc.autoTable({ startY:20, margin:{left:M,right:M,bottom:14}, theme:"striped", head:[["UT","Bloque","Esp.","Modelo","Incid."]],
-    body: R.lista.map(r => [r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
-    styles:{fontSize:7,cellPadding:1.3,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
-    columnStyles:{0:{cellWidth:12},1:{cellWidth:16},2:{cellWidth:14},4:{halign:"right",cellWidth:16}} });
+  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(14).text("Línea base de prioridad y conjuntos de ataque", M, 17);
+  const crit = `Criterio (incidencias por modelo): Alta ≥ ${num(CFG.alta)} · Media ≥ ${num(medEf())} · Baja < ${num(medEf())}. Agrupación de conjuntos: ${MODOS[CFG.modo]}` + (CFG.modo==="cap" ? ` (máx. ${num(CFG.cap)} incid. por conjunto)` : "") + ". Los conjuntos se ordenan por incidencias (mayor impacto primero).";
+  doc.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...GR).text(doc.splitTextToSize(crit, W-2*M), M, 23);
+  const sw = (W-2*M-2*4)/3;
+  ["Alta","Media","Baja"].forEach((p,i) => { const x = M+i*(sw+4), c = PR[p];
+    doc.setFillColor(...c.rgb.map(v => Math.round(v+(255-v)*.88))).setDrawColor(...c.rgb).roundedRect(x,33,sw,20,2,2,"FD");
+    doc.setTextColor(...c.rgb).setFont("helvetica","bold").setFontSize(16).text(num(R.pp[p].n)+" modelos",x+4,42);
+    doc.setFontSize(8).text("Prioridad "+p+" · "+num(R.pp[p].inc)+" incidencias",x+4,47.5);
+    doc.setFont("helvetica","normal").setFontSize(7).text(rangoTxt(p),x+4,51); });
+  const core = R.sets.filter(x => x.core);
+  const ins = R.sets.length ? `Los primeros ${core.length} de ${R.sets.length} conjuntos (★) acumulan el ${core[core.length-1].acum.toFixed(0)}% de las incidencias pendientes. Atacarlos primero da el mayor avance con el menor número de frentes.` : "No hay modelos pendientes.";
+  doc.setTextColor(51,65,85).setFont("helvetica","bold").setFontSize(9).text(doc.splitTextToSize(ins, W-2*M), M, 60);
+  doc.autoTable({ startY:70, margin:{left:M,right:M}, theme:"grid", head:[["ID","Conjunto de ataque","Modelos","Incid.","% incid.","% acum.","A / M / B","Prior."]],
+    body: R.sets.map(x => [x.id+(x.core?" ★":""), x.nombre, num(x.n), num(x.inc), x.pct.toFixed(1)+"%", x.acum.toFixed(0)+"%", `${x.cnt.Alta} / ${x.cnt.Media} / ${x.cnt.Baja}`, x.prio]),
+    styles:{fontSize:8,cellPadding:1.6,lineColor:[226,232,240]}, headStyles:{fillColor:AZ,textColor:255},
+    columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{halign:"right"},3:{halign:"right",fontStyle:"bold"},4:{halign:"right"},5:{halign:"right"},6:{halign:"center"},7:{cellWidth:16}}, didParseCell: colPr(7) });
+  doc.setTextColor(...GR).setFont("helvetica","normal").setFontSize(7.5).text("★ Núcleo 80%: conjuntos que, en orden, acumulan el 80% de las incidencias pendientes.  A / M / B = modelos de prioridad Alta / Media / Baja.", M, doc.lastAutoTable.finalY+5);
 
-  // Pie de página
+  // ---- Detalle por conjunto
+  doc.addPage();
+  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(12).text("Detalle de modelos pendientes por conjunto de ataque ("+num(R.pen.length)+" modelos)", M, 16);
+  const body = [];
+  R.sets.forEach(x => { body.push([{content:`${x.id} · ${x.nombre} — ${num(x.n)} modelos · ${num(x.inc)} incidencias · prioridad ${x.prio}`, colSpan:6, styles:{fillColor:[230,239,255],textColor:AZ,fontStyle:"bold"}}]);
+    x.models.forEach(r => body.push([r.ut, r.bl, r.esp, r.mod, num(r.inc), r.pr])); });
+  doc.autoTable({ startY:20, margin:{left:M,right:M,bottom:14}, theme:"plain", head:[["UT","Bloque","Esp.","Modelo","Incid.","Prior."]],
+    body, styles:{fontSize:7,cellPadding:1.2,overflow:"linebreak",lineColor:[226,232,240],lineWidth:{bottom:.1}}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
+    columnStyles:{0:{cellWidth:12},1:{cellWidth:16},2:{cellWidth:14},4:{halign:"right",cellWidth:16},5:{cellWidth:14}}, didParseCell: colPr(5) });
+
   const n = doc.internal.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...GR);
     doc.text("CESEL Ingenieros · EOPNP - Supervisión", M, H-7); doc.text("Página "+i+" de "+n, W-M, H-7, {align:"right"}); }
