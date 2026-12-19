@@ -103,23 +103,24 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .dl{padding:.3rem .75rem;font-size:.78rem}
 .empty{padding:2.5rem;text-align:center;color:var(--mut)}
 #msg{display:none;margin-bottom:1rem;padding:1rem 1.2rem;border-radius:10px;background:var(--penbg);color:#7c2d12;font-size:.9rem}
-.cfg{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:flex-end;background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:.8rem 1rem}
-.cfg label{display:flex;flex-direction:column;gap:.25rem;font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.cfg input,.cfg select{padding:.4rem .5rem;border:1px solid #cbd5e1;border-radius:6px;font-size:.88rem;width:150px;color:var(--tx);background:#fff}
-.cfg input[type=number]{width:110px}
-.sem{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1rem 0 .6rem}
-.sm{border-radius:10px;padding:.8rem 1rem}.sm b{display:block;font-size:1.6rem}.sm span{font-size:.8rem;font-weight:700}.sm small{display:block;font-size:.72rem;opacity:.8;margin-top:.15rem}
-.cjn{font-size:.88rem;background:#eef4fb;border-left:4px solid var(--pri);padding:.6rem .9rem;border-radius:0 8px 8px 0;margin:.6rem 0 .8rem}
-.cj{border:1px solid var(--bd);border-radius:8px;margin-bottom:.4rem;background:#fff}
-.cj summary{display:grid;grid-template-columns:72px minmax(0,1fr) 74px 84px 78px 150px;gap:.5rem;align-items:center;padding:.55rem .8rem;cursor:pointer;font-size:.84rem;list-style:none}
-.cj summary::-webkit-details-marker{display:none}
-.cj summary:hover{background:#f1f6fb}
-.cj .id{font-weight:700;color:var(--pri)}.cj .nm{font-weight:600}
-.cj .nu{text-align:right}.cj .pc{display:flex;gap:3px;justify-content:flex-end}
-.cj .pc i{font-style:normal;font-size:.7rem;font-weight:700;border-radius:999px;padding:.05rem .45rem}
-.cj.core{border-left:4px solid #e11d48}
-.cj .dt{padding:0 .8rem .7rem}
-@media(max-width:900px){.sem{grid-template-columns:1fr}.cj summary{grid-template-columns:60px 1fr 70px}.cj summary>:nth-child(n+4){display:none}}
+.mapw{background:#fff;border:1px solid var(--bd,#e2e8f0);border-radius:10px;overflow:hidden}
+.mapw svg{display:block;width:100%;height:auto}
+.mbar{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;align-items:center;font-size:.8rem;margin-bottom:.6rem;color:#334155}
+.mbar span{display:inline-flex;align-items:center;gap:.35rem}
+.mbar i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.35)}
+.mnote{font-size:.78rem;margin-top:.6rem;padding:.5rem .8rem;background:#fff7ed;border-left:4px solid #f59e0b;border-radius:0 8px 8px 0;color:#7c2d12}
+.bk path,.bk circle{stroke:#1f2937;stroke-width:1.2;transition:opacity .15s,stroke-width .15s}
+.bk.r path,.bk.r circle{fill:#ef4444}.bk.g path,.bk.g circle{fill:#22c55e}.bk.n path,.bk.n circle{fill:#cbd5e1}
+.bk[data-k]{cursor:pointer}.bk[data-k]:hover path,.bk[data-k]:hover circle{stroke-width:3.2;stroke:#0f172a}
+.bk.on path,.bk.on circle{stroke:#1a4175;stroke-width:6}
+.mapsvg.has-sel .bk:not(.on) path,.mapsvg.has-sel .bk:not(.on) circle{opacity:.4}
+.bk.perim path{fill:none;stroke-width:7}
+.bk.perim.r path{stroke:#ef4444}.bk.perim.g path{stroke:#22c55e}.bk.perim.n path{stroke:#94a3b8}
+.bk.perim path.hit{stroke:transparent;stroke-width:34}
+.bk.perim:hover path:not(.hit){stroke-width:10}
+.bk.perim.on path:not(.hit){stroke:#1a4175}
+.mlb{font:700 21px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.mex{fill:#eceff3;stroke:#fca5a5;stroke-width:2;stroke-dasharray:7 5}
 .mo{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow:auto}
 .mo.on{display:flex}
 .md{background:#fff;border-radius:14px;width:100%;max-width:980px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -198,7 +199,6 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
     <div class="mh">
       <div><h2>Resumen ejecutivo · Modelos pendientes</h2><p id="moFecha"></p></div>
       <div style="display:flex;gap:.6rem">
-        <button class="btn" id="cjXls"><i class="fa-solid fa-file-excel"></i> Conjuntos (Excel)</button>
         <button class="btn pri" id="pdfBtn"><i class="fa-solid fa-file-pdf"></i> Exportar PDF</button>
         <button class="btn" id="moClose"><i class="fa-solid fa-xmark"></i> Cerrar</button>
       </div>
@@ -310,8 +310,45 @@ function kpis(){
   });
 }
 
+// ===== PLANO DE BLOQUES =====
+const MAPA = {"vb":[381,56,1932,1583],"bd":"M636.0 592.1L661.1 592.1L725.6 514.3L718.1 427.2L829.6 292.6L892.3 290.1L1128.7 483.3L1160.5 484.4L1276.4 333.5L1522.7 430.8L1540.3 436.9L1558.2 442.8L1581.0 446.4L1605.7 449.4L1639.8 450.0L1669.9 450.0L1688.0 448.9L1709.3 445.7L1738.5 436.5L1769.9 422.9L1802.0 405.9L1831.9 384.6L1860.8 362.0L1907.9 323.6L1954.7 290.1L1988.2 268.6L2032.1 237.4L2081.4 205.3L2139.8 165.3L2188.1 131.6L2234.0 100.6L2245.3 115.3L2245.3 127.9L2267.7 162.3L2170.0 455.7L2054.0 800.0L1978.0 1025.9L1973.9 1039.9L1714.7 1379.2L1394.4 1594.3L427.0 802.7L425.7 783.9L589.4 585.1L631.7 584.8L635.8 586.6L636.0 592.1Z","ex":["M1324.4 1395.1L1310.8 1411.6L1319.9 1419.6L1299.3 1444.2L1289.8 1435.9L1264.9 1466.0L1353.1 1538.3L1377.8 1507.8L1368.0 1499.9L1387.7 1475.3L1396.8 1482.8L1410.7 1466.1L1324.4 1395.1Z","M510.4 689.6L624.9 783.2L539.8 887.8L435.6 803.9L435.6 785.0L510.4 689.6Z","M790.1 361.1L803.8 487.2L817.4 486.2L813.9 439.1L824.8 439.1L824.8 448.2L833.2 448.2L833.2 458.9L841.6 458.9L841.6 465.8L853.3 464.9L853.3 472.5L921.9 468.8L921.9 458.9L929.5 458.9L929.5 449.9L944.8 444.8L961.3 417.5L953.8 345.5L897.7 300.8L841.6 306.1L790.1 361.1Z","M1385.9 1303.1L1441.3 1349.2L1408.1 1389.9L1352.3 1344.4L1385.9 1303.1Z"],"b":[{"id":"EX8","n":"Picadero circular 3","ut":"UT5","lx":2228,"ly":155,"d":"M2253.6 157.1C2253.6 171.4 2241.9 183.0 2227.6 183.0C2213.3 183.0 2201.6 171.4 2201.6 157.1C2201.6 142.7 2213.3 131.1 2227.6 131.1C2241.9 131.1 2253.6 142.7 2253.6 157.1Z"},{"id":"EX7","n":"Picadero circular 2","ut":"UT5","lx":2176,"ly":171,"d":"M2200.2 173.7C2200.2 188.0 2188.6 199.6 2174.2 199.6C2159.9 199.6 2148.3 188.0 2148.3 173.7C2148.3 159.3 2159.9 147.7 2174.2 147.7C2188.6 147.7 2200.2 159.3 2200.2 173.7Z"},{"id":"EX6","n":"Picadero circular 1","ut":"UT5","lx":2129,"ly":204,"d":"M2153.2 205.8C2153.2 220.1 2141.5 231.8 2127.2 231.8C2112.8 231.8 2101.2 220.1 2101.2 205.8C2101.2 191.4 2112.8 179.8 2127.2 179.8C2141.5 179.8 2153.2 191.4 2153.2 205.8Z"},{"id":"EX9","n":"Picadero circular 4","ut":"UT5","lx":2182,"ly":245,"d":"M2207.1 246.1C2207.1 260.4 2195.5 272.0 2181.1 272.0C2166.8 272.0 2155.2 260.4 2155.2 246.1C2155.2 231.7 2166.8 220.1 2181.1 220.1C2195.5 220.1 2207.1 231.7 2207.1 246.1Z"},{"id":"B20","n":"Caballeriza","ut":"UT5","lx":2083,"ly":336,"d":"M1998.3 356.3L1976.4 338.1L2078.6 214.3L2100.6 232.4L1998.3 356.3ZM2027.9 379.5L2003.5 359.3L2105.8 235.4L2130.2 255.6L2027.9 379.5ZM2075.2 422.7L2049.6 401.9L2154.2 273.2L2179.8 294.0L2075.2 422.7ZM2102.6 446.4L2078.1 426.2L2183.9 298.2L2208.3 318.3L2102.6 446.4ZM2004.0 407.7L1939.9 354.7L1957.7 333.2L2021.8 386.1L2004.0 407.7ZM2101.2 488.6L2029.7 429.6L2048.0 407.4L2119.5 466.4L2101.2 488.6Z"},{"id":"B21","n":"Administración de caballerizas","ut":"UT5","lx":1951,"ly":404,"d":"M1969.3 449.9L1909.2 400.3L1937.4 366.1L1997.5 415.8L1969.3 449.9Z"},{"id":"B27","n":"Subestación 02","ut":"UT6","lx":1267,"ly":431,"d":"M1250.8 451.3L1225.7 430.6L1242.3 410.4L1267.4 431.1L1250.8 451.3Z"},{"id":"B25","n":"Guardia de prevención de riesgo","ut":"UT5","lx":1554,"ly":472,"d":"M1556.4 505.1L1522.2 476.9L1547.5 446.3L1581.7 474.5L1556.4 505.1Z"},{"id":"B23","n":"Servicios generales (cisterna 03)","ut":"UT4","lx":1446,"ly":491,"d":"M1482.9 580.3L1350.5 472.7L1408.5 401.3L1540.9 508.9L1482.9 580.3Z"},{"id":"EX11A","n":"Picadero de arena 30x60 m","ut":"UT5","lx":2043,"ly":516,"d":"M2074.9 595.6L1966.3 508.4L1965.4 489.8L1999.4 447.6L2015.9 446.0L2125.1 533.8L2125.9 548.9L2090.2 593.3L2074.9 595.6Z"},{"id":"B19","n":"Capilla","ut":"UT4","lx":1004,"ly":523,"d":"M1011.2 551.9L976.0 522.9L998.4 495.8L1033.6 524.9L1011.2 551.9Z"},{"id":"B18","n":"Casino","ut":"UT4","lx":1288,"ly":552,"d":"M1318.6 610.4L1227.9 535.6L1261.0 495.6L1351.6 570.4L1318.6 610.4Z"},{"id":"EX13","n":"Cerco perimétrico","ut":"UT6","lx":693,"ly":554,"perim":1,"d":"M636.0 592.1L661.1 592.1L725.6 514.3L718.1 427.2L829.6 292.6L892.3 290.1L1128.7 483.3L1160.5 484.4L1276.4 333.5L1522.7 430.8L1540.3 436.9L1558.2 442.8L1581.0 446.4L1605.7 449.4L1639.8 450.0L1669.9 450.0L1688.0 448.9L1709.3 445.7L1738.5 436.5L1769.9 422.9L1802.0 405.9L1831.9 384.6L1860.8 362.0L1907.9 323.6L1954.7 290.1L1988.2 268.6L2032.1 237.4L2081.4 205.3L2139.8 165.3L2188.1 131.6L2234.0 100.6L2245.3 115.3L2245.3 127.9L2267.7 162.3L2170.0 455.7L2054.0 800.0L1978.0 1025.9L1973.9 1039.9L1714.7 1379.2L1394.4 1594.3L427.0 802.7L425.7 783.9L589.4 585.1L631.7 584.8L635.8 586.6L636.0 592.1Z"},{"id":"B22","n":"Picadero techado","ut":"UT5","lx":1686,"ly":564,"d":"M1665.5 671.5L1579.5 601.6L1695.0 459.4L1781.0 529.3L1665.5 671.5Z"},{"id":"B26","n":"Data center","ut":"UT4","lx":1073,"ly":580,"d":"M1048.5 530.3L1127.4 595.5L1099.3 629.6L1020.4 564.4L1048.5 530.3Z"},{"id":"EX10","n":"Picadero de competencias","ut":"UT5","lx":1810,"ly":600,"d":"M1790.6 731.6L1686.7 647.2L1835.2 464.6L1939.0 548.9L1790.6 731.6Z"},{"id":"B33","n":"Cisterna 05","ut":"UT2","lx":1360,"ly":604,"d":"M1361.7 604.3L1378.6 583.9L1399.9 601.5L1383.1 621.9L1361.7 604.3Z"},{"id":"EX11B","n":"Picadero de arena 40x70 m","ut":"UT5","lx":2001,"ly":638,"d":"M2028.0 728.5L1906.4 630.9L1904.3 612.9L1956.3 548.2L1973.1 546.6L2095.5 644.9L2096.8 661.5L2043.7 727.6L2028.0 728.5Z"},{"id":"B1","n":"Comando","ut":"UT4","lx":804,"ly":649,"d":"M853.2 539.2L895.6 574.1L840.4 641.3L845.4 645.5L806.8 692.6L801.9 688.0L746.2 755.8L703.8 720.9L853.2 539.2Z"},{"id":"B24","n":"Guardia de honor","ut":"UT4","lx":615,"ly":668,"d":"M590.1 614.7H639.7V721.3H590.1Z"},{"id":"EX4","n":"Losa de oficiales","ut":"UT6","lx":1068,"ly":690,"d":"M1096.8 679.7L1059.1 725.3L1034.6 705.1L1072.2 659.5L1096.8 679.7Z"},{"id":"B2","n":"Aulas y oficinas","ut":"UT3","lx":1168,"ly":710,"d":"M1115.6 850.6L1044.3 791.8L1231.0 565.7L1302.2 624.5L1115.6 850.6Z"},{"id":"B15","n":"Polígono de tiro abierto","ut":"UT5","lx":1945,"ly":724,"d":"M1841.1 694.7L1897.4 625.5L2054.2 752.8L1997.9 822.1L1841.1 694.7Z"},{"id":"EX1","n":"Patio de honor","ut":"UT6","lx":895,"ly":728,"d":"M1070.6 659.1L863.8 913.6L724.7 800.7L931.6 546.1L1070.6 659.1Z"},{"id":"B14A","n":"Armería","ut":"UT4","lx":1707,"ly":731,"d":"M1728.7 802.0L1634.1 723.9L1685.0 662.3L1779.6 740.3L1728.7 802.0Z"},{"id":"B17","n":"Comedor y cocina de cadetes","ut":"UT4","lx":1464,"ly":749,"d":"M1548.0 895.5L1316.9 704.6L1402.3 601.2L1633.4 792.1L1548.0 895.5Z"},{"id":"EX14","n":"08 torreones","ut":"UT6","lx":407,"ly":790,"c":[[833,298],[1878,357],[1056,431],[430,777],[1220,1444],[696,1014],[2193,139],[1280,346]]},{"id":"EX2","n":"Cenotafio","ut":"UT6","lx":983,"ly":798,"d":"M1023.7 789.3L983.0 838.6L938.9 821.2L997.6 750.2L1023.7 789.3Z"},{"id":"B16","n":"Polígono de entrenamiento táctico","ut":"UT5","lx":1889,"ly":835,"d":"M1743.2 814.1L1839.3 695.6L2026.6 847.6L1930.5 966.0L1743.2 814.1Z"},{"id":"EX5","n":"Losa comedor de cadetes","ut":"UT6","lx":1381,"ly":854,"d":"M1526.4 898.1L1452.5 987.5L1233.8 806.9L1307.7 717.5L1526.4 898.1Z"},{"id":"B28","n":"Subestación 03","ut":"UT6","lx":1765,"ly":874,"d":"M1767.0 876.4L1746.8 859.7L1762.3 840.9L1782.5 857.6L1767.0 876.4Z"},{"id":"B3","n":"Auditorio","ut":"UT4","lx":1019,"ly":895,"d":"M1033.3 817.2L1093.3 868.0L1060.0 924.7L1055.5 922.2L1038.9 949.4L1032.4 945.4L1011.2 979.5L944.8 923.3L973.6 895.1L967.9 888.1L989.6 866.1L987.0 863.3L1033.3 817.2Z"},{"id":"B5A","n":"Dormitorio cadetes torre A","ut":"UT3","lx":1310,"ly":936,"d":"M1404.4 1072.9L1157.4 869.0L1211.3 803.8L1458.3 1007.7L1404.4 1072.9Z"},{"id":"B6","n":"Piscina techada","ut":"UT5","lx":1629,"ly":943,"d":"M1547.3 969.9L1577.1 933.2L1572.1 929.1L1604.1 889.7L1609.1 893.7L1640.4 857.7L1649.8 865.3L1662.3 850.3L1713.0 891.2L1701.2 905.2L1709.4 912.0L1616.7 1025.9L1547.3 969.9Z"},{"id":"B14B","n":"Polígono electrónico","ut":"UT4","lx":1862,"ly":948,"d":"M1887.5 1009.9L1798.0 936.0L1835.3 890.8L1924.8 964.7L1887.5 1009.9Z"},{"id":"EX3","n":"Campo de entrenamiento","ut":"UT6","lx":752,"ly":953,"d":"M717.0 838.1L867.3 959.8L809.8 1030.4L783.9 1009.5L761.3 1037.7L639.8 936.5L717.0 838.1Z"},{"id":"B34","n":"Cisterna 04","ut":"UT2","lx":1063,"ly":963,"d":"M1049.3 985.2L1065.2 966.0L1083.0 980.7L1067.1 999.9L1049.3 985.2Z"},{"id":"OEG","n":"Casetas int. comunicaciones","ut":"UT2","lx":1509,"ly":986,"d":"M550.9 897.8L541.7 890.1L547.9 882.6L557.1 890.2L550.9 897.8ZM966.1 372.2L956.9 364.5L963.1 357.0L972.4 364.6L966.1 372.2ZM1149.1 1391.2L1139.8 1383.6L1146.1 1376.0L1155.3 1383.7L1149.1 1391.2Z"},{"id":"B30","n":"Subestación 04","ut":"UT6","lx":1016,"ly":1021,"d":"M1020.2 1021.0L1036.4 1001.4L1054.2 1016.1L1038.0 1035.7L1020.2 1021.0Z"},{"id":"B5B","n":"Dormitorio cadetes torre B","ut":"UT3","lx":1237,"ly":1022,"d":"M1342.9 1161.8L1093.2 955.6L1148.3 888.9L1398.0 1095.1L1342.9 1161.8Z"},{"id":"B31","n":"Cisterna 01","ut":"UT2","lx":790,"ly":1058,"d":"M790.0 1065.1L766.0 1045.2L787.1 1019.6L811.1 1039.4L790.0 1065.1Z"},{"id":"B4","n":"Vivienda de oficiales","ut":"UT3","lx":1172,"ly":1101,"d":"M1278.5 1237.1L1037.4 1038.1L1084.1 981.6L1325.1 1180.6L1278.5 1237.1Z"},{"id":"B11","n":"Losa deportiva A01 y vestidor","ut":"UT6","lx":997,"ly":1142,"d":"M983.1 1194.8L971.5 1209.3L935.8 1181.0L947.2 1166.7L938.2 1159.7L1003.3 1080.1L1056.9 1123.4L993.2 1202.7L983.1 1194.8Z"},{"id":"B7","n":"Cancha multiuso","ut":"UT5","lx":1435,"ly":1160,"d":"M1421.0 1238.4L1359.4 1187.5L1449.0 1078.9L1510.7 1129.8L1421.0 1238.4Z"},{"id":"B8","n":"Campo de fútbol, pista atlética y tribunas","ut":"UT7","lx":1706,"ly":1166,"d":"M1512.1 1227.5C1499.5 1273.9 1515.4 1325.5 1556.3 1356.8C1610.0 1398.0 1686.7 1388.2 1727.4 1335.0L1860.6 1158.6C1901.3 1105.4 1890.8 1028.9 1837.0 987.7C1805.9 963.8 1767.0 957.1 1732.0 965.9L1710.7 949.9L1665.9 1009.5L1640.7 1042.8L1634.8 1038.0L1624.7 1050.5L1594.1 1027.1L1529.2 1113.2L1559.3 1136.5L1549.7 1149.1L1556.1 1154.8L1532.7 1185.8L1505.3 1222.2L1512.1 1227.5Z"},{"id":"B12","n":"Losa deportiva A02 y vestidor","ut":"UT6","lx":1050,"ly":1187,"d":"M1038.0 1238.9L1026.4 1253.6L990.6 1225.3L1002.2 1210.9L993.7 1203.1L1057.3 1123.7L1110.3 1166.6L1046.5 1245.5L1038.0 1238.9Z"},{"id":"B32","n":"Cisterna 02","ut":"UT2","lx":1517,"ly":1195,"d":"M1486.3 1172.7L1515.6 1137.2L1545.9 1162.2L1516.6 1197.8L1486.3 1172.7Z"},{"id":"B13","n":"Losa deportiva oficiales y vestidor","ut":"UT6","lx":1105,"ly":1229,"d":"M1091.6 1282.9L1080.0 1297.5L1044.3 1269.2L1055.8 1254.9L1047.3 1247.1L1111.1 1168.2L1167.2 1212.0L1103.6 1292.3L1091.6 1282.9Z"},{"id":"B9","n":"Gimnasio","ut":"UT4","lx":1351,"ly":1270,"d":"M1343.7 1331.7L1294.2 1290.8L1366.7 1203.0L1416.2 1243.9L1343.7 1331.7Z"},{"id":"B10","n":"Cancha de tenis y SSHH","ut":"UT6","lx":1181,"ly":1297,"d":"M1166.4 1366.0L1114.5 1323.2L1190.7 1230.9L1242.6 1273.8L1166.4 1366.0Z"},{"id":"EX12","n":"Helipunto","ut":"UT6","lx":1489,"ly":1354,"d":"M1470.5 1319.8L1500.0 1316.8L1522.9 1335.9L1526.3 1364.8L1506.7 1388.6L1477.3 1391.4L1454.4 1372.7L1451.3 1343.1L1470.5 1319.8Z"}]};
+const nrm = s => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^EXT/,"EX").replace(/^([A-Z]+)0+(?=\d)/,"$1");
+const ALIAS = {YY:["EX13","EX14"]};      // YY = cerco perimétrico y torreones
+const MAPIDS = new Set(MAPA.b.map(b => b.id));
+const lab = id => id.replace(/(\d)([AB])$/, (_,d,l) => d + l.toLowerCase());
+function mapaData(){
+  const m = {}, sin = {};
+  filtered("bl").forEach(r => {
+    const c = nrm(r.bl), ids = ALIAS[c] || [c];
+    ids.forEach(id => {
+      if(MAPIDS.has(id)){ const o = m[id] ||= {n:0,inc:0,pen:0,codes:new Set(),uts:new Set()}; o.n++; o.inc += r.inc; if(r.est!=="OK") o.pen++; o.codes.add(r.bl); o.uts.add(r.ut); }
+      else { const o = sin[r.bl||"(vacío)"] ||= {n:0,inc:0}; o.n++; o.inc += r.inc; }
+    });
+  });
+  return {m, sin};
+}
+function mapaHtml(){
+  const {m, sin} = mapaData(), sel = F.bl ? (ALIAS[nrm(F.bl)] || [nrm(F.bl)]) : [];
+  const cls = id => !m[id] ? "n" : m[id].inc > 0 ? "r" : "g";
+  const cnt = {r:0,g:0,n:0}; MAPA.b.forEach(b => cnt[cls(b.id)]++);
+  const tip = b => { const o = m[b.id], t = `<b>${esc(lab(b.id))} · ${esc(b.n)}</b>`;
+    return o ? `${t}<br>${[...o.uts].sort().join(", ")} · ${num(o.n)} modelo${o.n===1?"":"s"}<br><b style="color:${o.inc?"#fca5a5":"#86efac"}">${num(o.inc)} incidencias</b>${o.pen?` · ${o.pen} pendiente${o.pen===1?"":"s"}`:""}`
+      : `${t}<br>${b.ut} · sin modelos con los filtros actuales`; };
+  const grp = MAPA.b.map(b => {
+    const o = m[b.id], on = sel.includes(b.id);
+    const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>` + (b.perim ? `<path class="hit" d="${b.d}"/>` : "");
+    return `<g class="bk ${cls(b.id)}${on?" on":""}${b.perim?" perim":""}" ${o ? `data-k="bl" data-v="${esc([...o.codes][0])}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`;
+  }).join("");
+  const labels = MAPA.b.map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
+  const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
+  const sinK = Object.entries(sin);
+  return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#cbd5e1"></i><b>${cnt.n}</b> sin modelos</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span></div>
+    <div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${grp}${labels}</svg></div>
+    ${sinK.length ? `<div class="mnote"><b>Bloques del Excel que no tienen ubicación en el plano:</b> ${sinK.map(([k,v]) => `${esc(k)} (${num(v.n)} mod. · ${num(v.inc)} incid.)`).join(", ")}</div>` : ""}`;
+}
+
 // ===== VISUALIZACIONES =====
-const V = {tab:"heat", by:"esp", met:"inc"};
+const V = {tab:"plano", by:"esp", met:"inc"};
 const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
 const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
 const unit = () => V.met==="inc" ? "incidencias" : "modelos";
@@ -323,12 +360,13 @@ function groups(){
   return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 function bars(){
-  seg("sTab",[["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
+  seg("sTab",[["plano","🗺 Plano"],["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
   seg("sBy",[["esp","Especialidad"],["ut","UT"],["bl","Bloque"]],"by");
   seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
   $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
-  $("sMet").style.display = V.tab==="top" ? "none" : "";
-  const notes = {bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
+  $("sMet").style.display = (V.tab==="top"||V.tab==="plano") ? "none" : "";
+  const notes = {plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias · Gris: sin modelos. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
+    bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
     donut:"Haz clic en una porción o en la leyenda para filtrar.",
     heat:"Cada celda cruza UT × Especialidad. Haz clic para filtrar ambas a la vez.",
     top:"Los 10 modelos con más incidencias según tus filtros. Haz clic para ubicarlo en la tabla."};
@@ -355,6 +393,7 @@ function bars(){
       uts.map(u => `<tr><th>${esc(u)}</th>`+esps.map(e => { const v = m[u+"|"+e]||0, a = v ? .12+.88*Math.sqrt(v/mx) : 0, on = F.ut===u && F.esp===e;
         return v ? `<td class="c${on?" on":""}" data-heat="${esc(u)}|${esc(e)}" style="background:rgba(26,82,147,${a.toFixed(2)});color:${a>.5?"#fff":"#1a4175"}" data-tip="<b>${esc(u)} · ${esc(e)}</b><br>${num(v)} ${unit()}">${num(v)}</td>` : '<td class="c z">–</td>'; }).join("")+"</tr>").join("")+"</table></div>";
   }
+  if(V.tab==="plano") h = mapaHtml();
   if(V.tab==="top"){
     const t = [...cur].sort((a,b) => b.inc-a.inc).filter(r => r.inc>0).slice(0,10), mx = Math.max(1, t[0]?.inc||1);
     h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Abrir documento" style="color:var(--pri)"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:""}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
@@ -396,79 +435,24 @@ $("xls").onclick = () => {
 };
 
 // ===== RESUMEN EJECUTIVO (solo modelos pendientes) =====
-// ---- Línea base de prioridad (configurable y guardada en el navegador)
-const CFG0 = {alta:1000, media:200, modo:"utesp", cap:2000};
-let CFG = {...CFG0};
-try{ Object.assign(CFG, JSON.parse(localStorage.getItem("incCfg")||"{}")); }catch(e){}
-const saveCfg = () => { try{ localStorage.setItem("incCfg", JSON.stringify(CFG)); }catch(e){} };
-const MODOS = {utesp:"UT × Especialidad", utbl:"UT × Bloque", ut:"Solo UT", esp:"Solo Especialidad", cap:"Por capacidad (paquetes UT × Esp.)"};
-const PR = {Alta:{c:"#be123c",bg:"#ffe4e6",rgb:[190,18,60]}, Media:{c:"#b45309",bg:"#fef3c7",rgb:[180,83,9]}, Baja:{c:"#15803d",bg:"#dcfce7",rgb:[21,128,61]}};
-const medEf = () => Math.min(CFG.media, CFG.alta);
-const prio = inc => inc >= CFG.alta ? "Alta" : inc >= medEf() ? "Media" : "Baja";
-const pbadge = p => `<span class="badge" style="background:${PR[p].bg};color:${PR[p].c}">${p}</span>`;
-const rangoTxt = p => p==="Alta" ? `≥ ${num(CFG.alta)} incid. por modelo` : p==="Media" ? `${num(medEf())} a ${num(Math.max(medEf(),CFG.alta-1))} incid.` : `< ${num(medEf())} incid.`;
 const esPend = r => r.est !== "OK";
-const cmpUE = (a,b) => a.ut.localeCompare(b.ut,"es",{numeric:true}) || a.esp.localeCompare(b.esp,"es") || a.bl.localeCompare(b.bl,"es",{numeric:true}) || b.inc-a.inc;
-
-// ---- Conjuntos de ataque: agrupan los pendientes en paquetes de trabajo
-function conjuntos(pen){
-  let sets = [];
-  if(CFG.modo === "cap"){
-    const cap = Math.max(1, CFG.cap), parts = {}; let cur = null, last = "";
-    [...pen].sort(cmpUE).forEach(r => {
-      const g = r.ut + " · " + r.esp;
-      if(!cur || g !== last || (cur.inc + r.inc > cap && cur.models.length)){
-        parts[g] = (parts[g]||0) + 1; cur = {base:g, parte:parts[g], models:[], inc:0}; sets.push(cur); last = g; }
-      cur.models.push(r); cur.inc += r.inc; });
-    sets.forEach(x => x.nombre = parts[x.base] > 1 ? `${x.base} (parte ${x.parte})` : x.base);
-  } else {
-    const kf = {utesp:r => r.ut+" · "+r.esp, utbl:r => r.ut+" · "+r.bl, ut:r => r.ut, esp:r => r.esp}[CFG.modo] || (r => r.ut+" · "+r.esp);
-    const m = {}; pen.forEach(r => { const k = kf(r) || "—"; (m[k] ||= {nombre:k, models:[], inc:0}); m[k].models.push(r); m[k].inc += r.inc; });
-    sets = Object.values(m);
-  }
-  sets.forEach(x => { x.n = x.models.length; x.cnt = {Alta:0,Media:0,Baja:0}; x.models.forEach(r => x.cnt[r.pr]++);
-    x.prio = x.cnt.Alta ? "Alta" : x.cnt.Media ? "Media" : "Baja"; x.models.sort((a,b) => b.inc-a.inc); });
-  sets.sort((a,b) => b.inc-a.inc || b.n-a.n);
-  const tot = sets.reduce((s,x) => s+x.inc, 0) || 1; let acc = 0;
-  sets.forEach((x,i) => { x.id = "CA-" + String(i+1).padStart(2,"0"); x.pct = x.inc/tot*100; x.core = acc/tot*100 < 80; acc += x.inc; x.acum = acc/tot*100; });
-  return sets;
-}
 function resumen(){
-  const pen = rows.filter(esPend).map(r => ({...r, pr:prio(r.inc)})), sum = a => a.reduce((s,r) => s+r.inc, 0);
+  const pen = rows.filter(esPend), sum = a => a.reduce((s,r) => s+r.inc, 0);
   const grp = k => { const m = {}; pen.forEach(r => { const g = m[r[k]||"—"] ||= {n:0, inc:0}; g.n++; g.inc += r.inc; });
     return Object.entries(m).map(([name,v]) => ({name, ...v})).sort((a,b) => b.inc-a.inc || b.n-a.n); };
-  const pp = {Alta:{n:0,inc:0}, Media:{n:0,inc:0}, Baja:{n:0,inc:0}}; pen.forEach(r => { pp[r.pr].n++; pp[r.pr].inc += r.inc; });
   const totInc = sum(rows), penInc = sum(pen);
-  return { pen, pp, tot: rows.length, totInc, penInc,
+  return { pen, tot: rows.length, totInc, penInc,
     pct: rows.length ? pen.length/rows.length*100 : 0, pctInc: totInc ? penInc/totInc*100 : 0,
     prom: pen.length ? penInc/pen.length : 0, ut: grp("ut").sort((a,b) => a.name.localeCompare(b.name,"es",{numeric:true})), esp: grp("esp"),
-    top: [...pen].sort((a,b) => b.inc-a.inc).slice(0,10), sets: conjuntos(pen), sinInc: pen.filter(r => !r.inc).length };
+    top: [...pen].sort((a,b) => b.inc-a.inc).slice(0,10),
+    lista: [...pen].sort((a,b) => a.ut.localeCompare(b.ut,"es",{numeric:true}) || a.bl.localeCompare(b.bl,"es",{numeric:true}) || b.inc-a.inc),
+    sinInc: pen.filter(r => !r.inc).length };
 }
 const fechaHoy = () => new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"});
-const insight = R => { if(!R.sets.length) return "No hay modelos pendientes."; const c = R.sets.filter(x => x.core);
-  return `Los primeros <b>${c.length} de ${R.sets.length} conjuntos</b> acumulan el <b>${c[c.length-1].acum.toFixed(0)}%</b> de las incidencias pendientes (núcleo 80%). Atacarlos primero da el mayor avance con el menor número de frentes.`; };
-
-// ---- Pantalla
-function barras(arr){
+function barras(arr, tot){
   const mx = Math.max(1, ...arr.map(x => x.inc));
   return '<div class="rh2"><span></span><span></span><span>Incid.</span><span>Mod.</span></div>' + arr.map(x =>
     `<div class="rb"><span>${esc(x.name)}</span><span class="t"><i style="width:${x.inc/mx*100}%"></i></span><span>${num(x.inc)}</span><em>${x.n}</em></div>`).join("");
-}
-function renderDin(){
-  const R = resumen();
-  $("cCapL").style.display = CFG.modo === "cap" ? "" : "none";
-  $("cjBox").innerHTML = `
-    <div class="sem">${["Alta","Media","Baja"].map(p => `<div class="sm" style="background:${PR[p].bg};color:${PR[p].c}"><b>${num(R.pp[p].n)}</b><span>Prioridad ${p} · ${num(R.pp[p].inc)} incid.</span><small>${rangoTxt(p)}</small></div>`).join("")}</div>
-    <div class="cjn">${insight(R)}</div>
-    ${R.sets.map(x => `<details class="cj${x.core?" core":""}"><summary>
-      <span class="id">${x.id}</span><span class="nm">${esc(x.nombre)}${x.core?' <span title="Núcleo 80%" style="color:#e11d48">★</span>':""}</span>
-      <span class="nu">${num(x.n)} mod.</span><span class="nu"><b>${num(x.inc)}</b></span><span class="nu" style="color:var(--mut)">${x.acum.toFixed(0)}% acum.</span>
-      <span class="pc">${["Alta","Media","Baja"].filter(p => x.cnt[p]).map(p => `<i style="background:${PR[p].bg};color:${PR[p].c}">${x.cnt[p]} ${p[0]}</i>`).join("")}</span></summary>
-      <div class="dt"><table><thead><tr><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th><th>Prioridad</th></tr></thead><tbody>
-      ${x.models.map(r => `<tr><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right">${num(r.inc)}</td><td>${pbadge(r.pr)}</td></tr>`).join("")}
-      </tbody></table></div></details>`).join("")}`;
-  $("lsBox").innerHTML = `<table><thead><tr><th>#</th><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th><th>Prioridad</th></tr></thead><tbody>
-    ${R.top.map((r,i) => `<tr><td>${i+1}</td><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right"><b>${num(r.inc)}</b></td><td>${pbadge(r.pr)}</td></tr>`).join("")}</tbody></table>`;
 }
 function abrirResumen(){
   if(!rows.length){ alert("Aún no hay datos cargados."); return; }
@@ -481,47 +465,24 @@ function abrirResumen(){
       <div class="kpi"><b>${num(Math.round(R.prom))}</b><span>incidencias por modelo (prom.)</span><small>${num(R.sinInc)} pendientes sin incidencias</small></div>
       <div class="kpi ok"><b>${num(R.tot-R.pen.length)}</b><span>modelos OK</span><small>${(100-R.pct).toFixed(1)}% del total</small></div>
     </div>
-    <h3>Línea base de prioridad y conjuntos de ataque</h3>
-    <div class="cfg">
-      <label>Prioridad Alta desde<input type="number" id="cAlta" min="1" step="50" value="${CFG.alta}"></label>
-      <label>Prioridad Media desde<input type="number" id="cMedia" min="0" step="50" value="${CFG.media}"></label>
-      <label>Agrupar conjuntos por<select id="cModo">${Object.entries(MODOS).map(([k,v]) => `<option value="${k}"${CFG.modo===k?" selected":""}>${v}</option>`).join("")}</select></label>
-      <label id="cCapL">Máx. incidencias por conjunto<input type="number" id="cCap" min="1" step="100" value="${CFG.cap}"></label>
-      <button class="btn" id="cReset"><i class="fa-solid fa-rotate-left"></i> Restablecer</button>
-    </div>
-    <div id="cjBox"></div>
     <div class="mg">
       <div><h3>Pendientes por Unidad de Trabajo</h3>${barras(R.ut)}</div>
       <div><h3>Pendientes por Especialidad</h3>${barras(R.esp)}</div>
     </div>
     <h3>Top 10 modelos pendientes con más incidencias</h3>
-    <div class="ms" id="lsBox"></div>`;
-  const leer = () => { CFG.alta = Math.max(1, +$("cAlta").value || 1); CFG.media = Math.max(0, +$("cMedia").value || 0);
-    CFG.modo = $("cModo").value; CFG.cap = Math.max(1, +$("cCap").value || 1); saveCfg(); renderDin(); };
-  ["cAlta","cMedia","cCap"].forEach(i => { $(i).oninput = leer; });
-  $("cModo").onchange = leer;
-  $("cAlta").onchange = $("cMedia").onchange = () => { if(CFG.media > CFG.alta){ CFG.media = CFG.alta; $("cMedia").value = CFG.media; } leer(); };
-  $("cReset").onclick = () => { CFG = {...CFG0}; saveCfg(); $("cAlta").value = CFG.alta; $("cMedia").value = CFG.media; $("cModo").value = CFG.modo; $("cCap").value = CFG.cap; renderDin(); };
-  renderDin();
+    <div class="ms"><table><thead><tr><th>#</th><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th></tr></thead><tbody>
+      ${R.top.map((r,i) => `<tr><td>${i+1}</td><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right"><b>${num(r.inc)}</b></td></tr>`).join("")}
+    </tbody></table></div>
+    <h3>Listado completo de modelos pendientes (${num(R.pen.length)})</h3>
+    <div class="ms"><table><thead><tr><th>UT</th><th>Bloque</th><th>Esp.</th><th>Modelo</th><th style="text-align:right">Incid.</th></tr></thead><tbody>
+      ${R.lista.map(r => `<tr><td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td><td class="mod">${esc(r.mod)}</td><td style="text-align:right">${num(r.inc)}</td></tr>`).join("")}
+    </tbody></table></div>`;
   $("mo").classList.add("on"); document.body.style.overflow = "hidden";
 }
 const cerrarResumen = () => { $("mo").classList.remove("on"); document.body.style.overflow = ""; };
 $("resBtn").onclick = abrirResumen; $("moClose").onclick = cerrarResumen;
 $("mo").addEventListener("mousedown", e => { if(e.target === $("mo")) cerrarResumen(); });
 document.addEventListener("keydown", e => { if(e.key === "Escape") cerrarResumen(); });
-
-// ===== EXPORTAR CONJUNTOS A EXCEL =====
-$("cjXls").onclick = () => {
-  if(!rows.length) return; const R = resumen();
-  const a = R.sets.map(x => ({ID:x.id, CONJUNTO:x.nombre, MODELOS:x.n, INCIDENCIAS:x.inc, PCT_INCID:+x.pct.toFixed(1), PCT_ACUM:+x.acum.toFixed(1), ALTA:x.cnt.Alta, MEDIA:x.cnt.Media, BAJA:x.cnt.Baja, PRIORIDAD:x.prio, NUCLEO_80:x.core?"Sí":"No"}));
-  const b = []; R.sets.forEach(x => x.models.forEach(r => b.push({ID:x.id, CONJUNTO:x.nombre, UT:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, PRIORIDAD:r.pr, DOCUMENTO:r.url})));
-  const c = [{PARAMETRO:"Prioridad Alta desde", VALOR:CFG.alta},{PARAMETRO:"Prioridad Media desde", VALOR:medEf()},{PARAMETRO:"Agrupación", VALOR:MODOS[CFG.modo]},{PARAMETRO:"Máx. incid. por conjunto (solo modo capacidad)", VALOR:CFG.cap},{PARAMETRO:"Fecha de corte", VALOR:fechaHoy()}];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a), "Conjuntos");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(b), "Detalle");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(c), "Linea_base");
-  XLSX.writeFile(wb, "Conjuntos_de_ataque_" + new Date().toISOString().slice(0,10) + ".xlsx");
-};
 
 // ===== EXPORTAR PDF =====
 function logoDataUrl(){
@@ -537,8 +498,6 @@ async function exportarPDF(){
   const R = resumen(), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
   const AZ = [26,65,117], NA = [180,83,9], GR = [100,116,139];
-  const colPr = ci => d => { if(d.section==="body" && d.column.index===ci && PR[d.cell.raw]){ d.cell.styles.textColor = PR[d.cell.raw].rgb; d.cell.styles.fontStyle = "bold"; } };
-  const titulo = (t, y) => doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text(t, M, y);
   const logo = await logoDataUrl();
   let x0 = M;
   if(logo){ const lh = 11, lw = lh*logo.w/logo.h; doc.addImage(logo.url,"PNG",M,10,lw,lh); x0 = M+lw+5; }
@@ -546,6 +505,7 @@ async function exportarPDF(){
   doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...GR).text("EOPNP - SUPERVISIÓN · Modelos pendientes · Corte al " + fechaHoy(), x0, 20);
   doc.setDrawColor(203,213,225).line(M,25,W-M,25);
 
+  // KPIs
   const k = [[num(R.pen.length),"Modelos pendientes",R.pct.toFixed(1)+"% de "+num(R.tot)+" modelos",NA],
              [num(R.penInc),"Incidencias en pendientes",R.pctInc.toFixed(1)+"% de "+num(R.totInc)+" totales",[190,18,60]],
              [num(Math.round(R.prom)),"Incid. por modelo (prom.)",num(R.sinInc)+" pendientes sin incidencias",AZ],
@@ -557,8 +517,9 @@ async function exportarPDF(){
     doc.setTextColor(51,65,85).setFont("helvetica","bold").setFontSize(7.5).text(l,x+4,46.5);
     doc.setTextColor(...GR).setFont("helvetica","normal").setFontSize(7).text(sub,x+4,51); });
 
+  // Tablas con barra
   const mkBar = (title, arr, y, color) => {
-    titulo(title, y);
+    doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text(title, M, y);
     const mx = Math.max(1, ...arr.map(a => a.inc));
     doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"grid", head:[["","Modelos pend.","Incidencias","% incid.","Distribución"]],
       body: arr.map(a => [a.name, num(a.n), num(a.inc), (R.penInc ? a.inc/R.penInc*100 : 0).toFixed(1)+"%", ""]),
@@ -571,43 +532,23 @@ async function exportarPDF(){
   let y = mkBar("Pendientes por Unidad de Trabajo", R.ut, 63, [245,158,11]);
   y = mkBar("Pendientes por Especialidad", R.esp, y+9, [59,130,196]);
 
-  if(y > H-85){ doc.addPage(); y = 16; } else y += 9;
-  titulo("Top 10 modelos pendientes con más incidencias", y);
-  doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid.","Prior."]],
-    body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc), r.pr]),
+  // Top 10
+  if(y > H-70){ doc.addPage(); y = 16; } else y += 9;
+  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text("Top 10 modelos pendientes con más incidencias", M, y);
+  doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid."]],
+    body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
     styles:{fontSize:7.5,cellPadding:1.5,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255},
-    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"},6:{cellWidth:14}}, didParseCell: colPr(6) });
+    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"}} });
 
-  // ---- Línea base y conjuntos de ataque
+  // Listado completo
   doc.addPage();
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(14).text("Línea base de prioridad y conjuntos de ataque", M, 17);
-  const crit = `Criterio (incidencias por modelo): Alta ≥ ${num(CFG.alta)} · Media ≥ ${num(medEf())} · Baja < ${num(medEf())}. Agrupación de conjuntos: ${MODOS[CFG.modo]}` + (CFG.modo==="cap" ? ` (máx. ${num(CFG.cap)} incid. por conjunto)` : "") + ". Los conjuntos se ordenan por incidencias (mayor impacto primero).";
-  doc.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...GR).text(doc.splitTextToSize(crit, W-2*M), M, 23);
-  const sw = (W-2*M-2*4)/3;
-  ["Alta","Media","Baja"].forEach((p,i) => { const x = M+i*(sw+4), c = PR[p];
-    doc.setFillColor(...c.rgb.map(v => Math.round(v+(255-v)*.88))).setDrawColor(...c.rgb).roundedRect(x,33,sw,20,2,2,"FD");
-    doc.setTextColor(...c.rgb).setFont("helvetica","bold").setFontSize(16).text(num(R.pp[p].n)+" modelos",x+4,42);
-    doc.setFontSize(8).text("Prioridad "+p+" · "+num(R.pp[p].inc)+" incidencias",x+4,47.5);
-    doc.setFont("helvetica","normal").setFontSize(7).text(rangoTxt(p),x+4,51); });
-  const core = R.sets.filter(x => x.core);
-  const ins = R.sets.length ? `Los primeros ${core.length} de ${R.sets.length} conjuntos (★) acumulan el ${core[core.length-1].acum.toFixed(0)}% de las incidencias pendientes. Atacarlos primero da el mayor avance con el menor número de frentes.` : "No hay modelos pendientes.";
-  doc.setTextColor(51,65,85).setFont("helvetica","bold").setFontSize(9).text(doc.splitTextToSize(ins, W-2*M), M, 60);
-  doc.autoTable({ startY:70, margin:{left:M,right:M}, theme:"grid", head:[["ID","Conjunto de ataque","Modelos","Incid.","% incid.","% acum.","A / M / B","Prior."]],
-    body: R.sets.map(x => [x.id+(x.core?" ★":""), x.nombre, num(x.n), num(x.inc), x.pct.toFixed(1)+"%", x.acum.toFixed(0)+"%", `${x.cnt.Alta} / ${x.cnt.Media} / ${x.cnt.Baja}`, x.prio]),
-    styles:{fontSize:8,cellPadding:1.6,lineColor:[226,232,240]}, headStyles:{fillColor:AZ,textColor:255},
-    columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{halign:"right"},3:{halign:"right",fontStyle:"bold"},4:{halign:"right"},5:{halign:"right"},6:{halign:"center"},7:{cellWidth:16}}, didParseCell: colPr(7) });
-  doc.setTextColor(...GR).setFont("helvetica","normal").setFontSize(7.5).text("★ Núcleo 80%: conjuntos que, en orden, acumulan el 80% de las incidencias pendientes.  A / M / B = modelos de prioridad Alta / Media / Baja.", M, doc.lastAutoTable.finalY+5);
+  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(12).text("Detalle de modelos pendientes ("+num(R.pen.length)+")", M, 16);
+  doc.autoTable({ startY:20, margin:{left:M,right:M,bottom:14}, theme:"striped", head:[["UT","Bloque","Esp.","Modelo","Incid."]],
+    body: R.lista.map(r => [r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
+    styles:{fontSize:7,cellPadding:1.3,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
+    columnStyles:{0:{cellWidth:12},1:{cellWidth:16},2:{cellWidth:14},4:{halign:"right",cellWidth:16}} });
 
-  // ---- Detalle por conjunto
-  doc.addPage();
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(12).text("Detalle de modelos pendientes por conjunto de ataque ("+num(R.pen.length)+" modelos)", M, 16);
-  const body = [];
-  R.sets.forEach(x => { body.push([{content:`${x.id} · ${x.nombre} — ${num(x.n)} modelos · ${num(x.inc)} incidencias · prioridad ${x.prio}`, colSpan:6, styles:{fillColor:[230,239,255],textColor:AZ,fontStyle:"bold"}}]);
-    x.models.forEach(r => body.push([r.ut, r.bl, r.esp, r.mod, num(r.inc), r.pr])); });
-  doc.autoTable({ startY:20, margin:{left:M,right:M,bottom:14}, theme:"plain", head:[["UT","Bloque","Esp.","Modelo","Incid.","Prior."]],
-    body, styles:{fontSize:7,cellPadding:1.2,overflow:"linebreak",lineColor:[226,232,240],lineWidth:{bottom:.1}}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
-    columnStyles:{0:{cellWidth:12},1:{cellWidth:16},2:{cellWidth:14},4:{halign:"right",cellWidth:16},5:{cellWidth:14}}, didParseCell: colPr(5) });
-
+  // Pie de página
   const n = doc.internal.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...GR);
     doc.text("CESEL Ingenieros · EOPNP - Supervisión", M, H-7); doc.text("Página "+i+" de "+n, W-M, H-7, {align:"right"}); }
