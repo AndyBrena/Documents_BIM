@@ -316,9 +316,9 @@ const nrm = s => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^
 const ALIAS = {YY:["EX13","EX14"]};      // YY = cerco perimétrico y torreones
 const MAPIDS = new Set(MAPA.b.map(b => b.id));
 const lab = id => id.replace(/(\d)([AB])$/, (_,d,l) => d + l.toLowerCase());
-function mapaData(){
+function mapaData(lista){
   const m = {}, sin = {};
-  filtered("bl").forEach(r => {
+  (lista || filtered("bl")).forEach(r => {
     const c = nrm(r.bl), ids = ALIAS[c] || [c];
     ids.forEach(id => {
       if(MAPIDS.has(id)){ const o = m[id] ||= {n:0,inc:0,pen:0,codes:new Set(),uts:new Set()}; o.n++; o.inc += r.inc; if(r.est!=="OK") o.pen++; o.codes.add(r.bl); o.uts.add(r.ut); }
@@ -326,6 +326,24 @@ function mapaData(){
     });
   });
   return {m, sin};
+}
+function mapaSvgStr(m){
+  const col = id => !m[id] ? "#cbd5e1" : m[id].inc > 0 ? "#ef4444" : "#22c55e", [vx,vy,vw,vh] = MAPA.vb;
+  const body = MAPA.b.map(b => b.perim ? `<path d="${b.d}" fill="none" stroke="${col(b.id)}" stroke-width="7"/>`
+    : b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13" fill="${col(b.id)}" stroke="#1f2937" stroke-width="1.2"/>`).join("")
+    : `<path d="${b.d}" fill="${col(b.id)}" stroke="#1f2937" stroke-width="1.2"/>`).join("");
+  const tx = (b, extra) => `<text x="${b.lx}" y="${b.ly}" dy=".35em" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="21" ${extra}>${esc(lab(b.id))}</text>`;
+  const txt = MAPA.b.map(b => tx(b, 'fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"')).join("") + MAPA.b.map(b => tx(b, 'fill="#0f172a"')).join("");
+  const ex = MAPA.ex.map(d => `<path d="${d}" fill="#eceff3" stroke="#fca5a5" stroke-width="2" stroke-dasharray="7 5"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${body}${txt}</svg>`;
+}
+function mapaImagen(m){
+  return new Promise((res, rej) => {
+    const im = new Image(), W = 1600, H = Math.round(W*MAPA.vb[3]/MAPA.vb[2]);
+    im.onload = () => { try{ const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0,0,W,H); x.drawImage(im,0,0,W,H); res({url:c.toDataURL("image/png"), w:W, h:H}); }catch(e){ rej(e); } };
+    im.onerror = () => rej(new Error("No se pudo dibujar el plano")); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(mapaSvgStr(m));
+  });
 }
 function mapaHtml(){
   const {m, sin} = mapaData(), sel = F.bl ? (ALIAS[nrm(F.bl)] || [nrm(F.bl)]) : [];
@@ -342,7 +360,7 @@ function mapaHtml(){
   const labels = MAPA.b.map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
   const sinK = Object.entries(sin);
-  return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#cbd5e1"></i><b>${cnt.n}</b> sin modelos</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span></div>
+  return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span></div>
     <div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${grp}${labels}</svg></div>
     ${sinK.length ? `<div class="mnote"><b>Bloques del Excel que no tienen ubicación en el plano:</b> ${sinK.map(([k,v]) => `${esc(k)} (${num(v.n)} mod. · ${num(v.inc)} incid.)`).join(", ")}</div>` : ""}`;
 }
@@ -365,7 +383,7 @@ function bars(){
   seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
   $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
   $("sMet").style.display = (V.tab==="top"||V.tab==="plano") ? "none" : "";
-  const notes = {plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias · Gris: sin modelos. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
+  const notes = {plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
     bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
     donut:"Haz clic en una porción o en la leyenda para filtrar.",
     heat:"Cada celda cruza UT × Especialidad. Haz clic para filtrar ambas a la vez.",
@@ -495,7 +513,7 @@ function logoDataUrl(){
 async function exportarPDF(){
   if(!rows.length) return;
   if(!window.jspdf){ alert("No se pudo cargar la librería de PDF. Revisa tu conexión."); return; }
-  const R = resumen(), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
+  const R = resumen(), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", compress:true});
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
   const AZ = [26,65,117], NA = [180,83,9], GR = [100,116,139];
   const logo = await logoDataUrl();
@@ -539,6 +557,27 @@ async function exportarPDF(){
     body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
     styles:{fontSize:7.5,cellPadding:1.5,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255},
     columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"}} });
+
+  // Plano de bloques (solo modelos pendientes)
+  try{
+    const mp = mapaData(rows.filter(esPend)).m, mm = {}; Object.keys(mapaData(rows).m).forEach(id => { mm[id] = {inc: mp[id] ? mp[id].inc : 0}; });
+    const img = await mapaImagen(mm);
+    const rojos = MAPA.b.filter(b => mm[b.id] && mm[b.id].inc > 0).sort((a,b) => mm[b.id].inc - mm[a.id].inc);
+    const verdes = MAPA.b.filter(b => mm[b.id] && mm[b.id].inc === 0).length;
+    doc.addPage();
+    doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(14).text("Plano de bloques con incidencias pendientes", M, 17);
+    doc.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...GR).text("Considera solo los modelos pendientes de cada bloque.", M, 23);
+    doc.setFillColor(239,68,68).setDrawColor(31,41,55).rect(M,27,4,4,"FD");
+    doc.setTextColor(51,65,85).setFontSize(8.5).text(rojos.length+" bloques con incidencias", M+6, 30.3);
+    doc.setFillColor(34,197,94).rect(M+58,27,4,4,"FD");
+    doc.text(verdes+" bloques sin incidencias", M+64, 30.3);
+    const mw = W-2*M, mh = mw*img.h/img.w;
+    doc.addImage(img.url,"PNG",M,35,mw,mh); doc.setDrawColor(226,232,240).rect(M,35,mw,mh);
+    const yy = 35+mh+8;
+    doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(10).text("Bloques con incidencias pendientes (mayor a menor)", M, yy);
+    doc.setTextColor(51,65,85).setFont("helvetica","normal").setFontSize(8)
+      .text(doc.splitTextToSize(rojos.map(b => lab(b.id)+" ("+num(mm[b.id].inc)+")").join("  ·  ") || "Ninguno", mw), M, yy+5);
+  }catch(e){ console.warn("No se pudo agregar el plano al PDF", e); }
 
   // Listado completo
   doc.addPage();
