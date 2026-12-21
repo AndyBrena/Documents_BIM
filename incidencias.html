@@ -279,7 +279,7 @@ function chips(el, vals, key){
 }
 function build(){
   chips("fDoc", ["Con enlace","Sin enlace"], "doc"); chips("fEst", uniq("est"), "est"); chips("fUt", uniq("ut"), "ut"); chips("fEsp", uniq("esp"), "esp");
-  { const ops = new Map(); rows.forEach(r => r.g ? r.ids.forEach(id => ops.set(pad(id), pad(id)+" · "+r.g.name)) : ops.set(r.bl, r.bl));
+  { const ops = new Map(); rows.forEach(r => r.g ? r.ids.forEach(id => ops.set(pad(id), pad(id))) : ops.set(r.bl, r.bl));
     $("fBl").innerHTML = '<option value="">Todos</option>' + [...ops].sort((a,b) => a[0].localeCompare(b[0])).map(([v,l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); }
   $("thead").innerHTML = COLS.map((c,i) => `<th data-s="${i}">${c[1]} <i class="fa-solid fa-sort" style="opacity:.4"></i></th>`).join("");
 }
@@ -389,7 +389,7 @@ function mapaHtml(){
 
 // ===== PLANO 3D (extrusión de las huellas del plano) =====
 // Pisos por bloque. Sin dato: bloques nuevos = 1 piso, existentes (EX/OEG) = planos.
-const FLOORS = {B1:3, B2:5, B3:3, B4:4, B5A:5, B5B:5, B6:2, B7:2, B8:1, B9:2, B14A:2, B14B:1, B20:1, B21:1, B15:1, B16:1, B22:2, B17:1, B18:1, B19:1, B23:1, B24:2, B25:1, B26:1, B27:1};
+const FLOORS = {B1:3, B2:5, B3:3, B4:4, B5A:5, B5B:5, EX13:1, EX14:2, B6:2, B7:2, B8:1, B9:2, B14A:2, B14B:1, B20:1, B21:1, B15:1, B16:1, B22:2, B17:1, B18:1, B19:1, B23:1, B24:2, B25:1, B26:1, B27:1};
 const FH = 17;   // altura de un piso (unidades del plano)
 const pisos = id => id in FLOORS ? FLOORS[id] : (/^(EX|OEG)/.test(id) ? 0 : 1);
 // Bloques con extrusión parcial: franja de e=[A,B] hacia adentro (profundidad w) se levanta; el resto queda plano. fence = tramos con cerco.
@@ -455,8 +455,8 @@ function g3dBuild(){
     let sh = "";
     if(b.perim){
       const p = polys[0];
-      for(let i=0;i<p.length-1;i++){ const a = p[i], q = p[i+1]; sh += `<path d="M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],9).replace(/ /g,"L")}Z" style="fill:${shd(c,.85)};stroke:none"/>`; }
-      sh += `<path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:${c};stroke-width:3"/><path d="M${pp(p,9).replace(/ /g,"L")}" style="fill:none;stroke:${shd(c,.7)};stroke-width:2"/><path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:transparent;stroke-width:30"/>`;
+      for(let i=0;i<p.length-1;i++){ const a = p[i], q = p[i+1]; sh += `<path d="M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],h).replace(/ /g,"L")}Z" style="fill:${shd(c,.85)};stroke:none"/>`; }
+      sh += `<path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:${c};stroke-width:3"/><path d="M${pp(p,h).replace(/ /g,"L")}" style="fill:none;stroke:${shd(c,.7)};stroke-width:2"/><path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:transparent;stroke-width:30"/>`;
       out += `<g ${at.replace('class="b3','class="b3 perim')}>${sh}</g>`; return;
     }
     const pt = PARTS[id], lst = pt ? partes(polys[0],pt,h,n) : polys.map(p => [p,h,n]);
