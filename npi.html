@@ -151,8 +151,9 @@ function analizarHoja(ws){
   for(let r = h + 1; r <= rg.e.r; r++){
     const cells = cols.map(k => fmt(ws[A({r,c:k.c})]));
     const L = ws[A({r,c:linkC})], urls = [];
-    if(L && L.l && L.l.Target) urls.push(L.l.Target);
+    // prioridad: URLs escritas en el texto de la celda; si no hay, el hipervínculo de la celda
     ((L ? fmt(L) : "").match(/https?:\/\/[^\s|;,<>"]+/g) || []).forEach(u => urls.push(u));
+    if(!urls.length && L && L.l && L.l.Target) urls.push(L.l.Target);
     const lk = [...new Set(urls.filter(u => /^https?:\/\//i.test(u)))];
     if(!cells.some(Boolean) && !lk.length) continue;
     const pl = dividir(fmt(ws[A({r,c:planoC})]), /\s*\/\s*|\n/);
