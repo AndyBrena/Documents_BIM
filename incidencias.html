@@ -126,6 +126,11 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .bk.perim.on path:not(.hit){stroke:#1a4175}
 .mlb{font:700 21px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 
+.fpw{position:relative;height:min(72vh,680px)}.fpw canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}.fpw canvas:active{cursor:grabbing}
+.fpx{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid rgba(15,23,42,.65);border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.7);pointer-events:none}
+.fph{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);background:rgba(15,23,42,.82);color:#fff;border-radius:8px;padding:.45rem .7rem;font-size:.82rem;pointer-events:none}
+.fpd{position:absolute;right:10px;bottom:10px;display:none;grid-template-columns:repeat(3,38px);gap:4px}.fpd button{height:38px;border:0;border-radius:8px;background:rgba(15,23,42,.7);color:#fff;font-size:1rem;touch-action:none}.fpd [data-k4=w]{grid-column:2}.fpd [data-k4=a]{grid-column:1;grid-row:2}.fpd [data-k4=s]{grid-column:2;grid-row:2}.fpd [data-k4=d]{grid-column:3;grid-row:2}
+@media (pointer:coarse){.fpd{display:grid}}
 .m3w{user-select:none;-webkit-user-select:none;cursor:grab;touch-action:pan-y}.m3w:active{cursor:grabbing}
 .b3 path{stroke:rgba(15,23,42,.55);stroke-width:1;stroke-linejoin:round}
 .b3[data-k]{cursor:pointer}.b3[data-k]:hover path{stroke:#0f172a;stroke-width:2.5}
@@ -498,28 +503,125 @@ function g3dBuild(){
   });
   if(sombra) out = out.slice(0,baseLen) + `<g style="fill:#0f172a;opacity:.24;pointer-events:none">${sombra}</g>` + out.slice(baseLen);
   const R = g.R, y0 = -(R*sp*.8 + g.H*cp) - 30, y1 = R*sp*.8 + 30;
-  return {vb: [-R, y0, 2*R, y1-y0].map(v => v.toFixed(0)).join(" "), inner: out + lbl.join(""), sel, m};
+  const base = [-R, y0, 2*R, y1-y0]; V.base = base;
+  return {vb: m3vb(base).map(v => v.toFixed(1)).join(" "), inner: out + lbl.join(""), sel, m};
+}
+function m3vb(base){ const [x0,y0,w,h] = base, z = V.z||1, cw = w/z, ch = h/z, cx = x0+w/2+(V.px||0), cy = y0+h/2+(V.py||0); return [cx-cw/2, cy-ch/2, cw, ch]; }
+function m3Zoom(f,cx,cy){
+  const s = $("m3"); if(!s || !V.base) return; const vb = s.getAttribute("viewBox").split(" ").map(Number);
+  let fx = .5, fy = .5, px = vb[0]+vb[2]/2, py = vb[1]+vb[3]/2;
+  if(cx != null){ const pt = s.createSVGPoint(); pt.x = cx; pt.y = cy; const p = pt.matrixTransform(s.getScreenCTM().inverse()); fx = (p.x-vb[0])/vb[2]; fy = (p.y-vb[1])/vb[3]; px = p.x; py = p.y; }
+  const z2 = Math.max(.6, Math.min(8, (V.z||1)*f)), [x0,y0,w,h] = V.base, cw = w/z2, ch = h/z2;
+  V.z = z2; V.px = px-fx*cw+cw/2-(x0+w/2); V.py = py-fy*ch+ch/2-(y0+h/2); m3Refresh();
 }
 function m3Refresh(){ const s = $("m3"); if(!s) return; const b = g3dBuild(); s.setAttribute("viewBox", b.vb); s.innerHTML = b.inner; }
 function mapa3Html(){
   const b = g3dBuild(), cnt = {r:0,g:0};
   MAPA.b.forEach(x => { const o = b.m[x.id]; if(o) cnt[o.inc>0?"r":"g"]++; });
   return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span>
-    <span class="m3c"><button data-a3="yaw,-25" title="Girar a la izquierda">↺</button><button data-a3="yaw,25" title="Girar a la derecha">↻</button><button data-a3="pit,-8" title="Más cenital">⤒</button><button data-a3="pit,8" title="Más horizontal">⤓</button><button data-a3="reset">Restablecer</button><label class="hora" title="Posición del sol (Lima, hoy)">☀ <input type="range" id="hora3" min="6" max="18" step="0.25" value="${V.hora}"><b id="hora3t">${fmtH(V.hora)}</b></label></span></div>
+    <span class="m3c"><button data-a3="yaw,-25" title="Girar a la izquierda">↺</button><button data-a3="yaw,25" title="Girar a la derecha">↻</button><button data-a3="pit,-8" title="Más cenital">⤒</button><button data-a3="pit,8" title="Más horizontal">⤓</button><button data-a3="zoom,1.3" title="Acercar">＋</button><button data-a3="zoom,0.77" title="Alejar">－</button><button data-a3="reset">Restablecer</button><label class="hora" title="Posición del sol (Lima, hoy)">☀ <input type="range" id="hora3" min="6" max="18" step="0.25" value="${V.hora}"><b id="hora3t">${fmtH(V.hora)}</b></label></span></div>
     <div class="mapw m3w"><svg id="m3" class="mapsvg m3${b.sel.length?" has-sel":""}" viewBox="${b.vb}" xmlns="http://www.w3.org/2000/svg">${b.inner}</svg></div>`;
 }
 const D3 = {on:false,x:0,y:0,moved:false};
 document.addEventListener("pointerdown", e => { if(e.button || !e.target.closest(".m3w")) return; D3.on = true; D3.x = e.clientX; D3.y = e.clientY; D3.moved = false; });
 window.addEventListener("pointermove", e => { if(!D3.on) return; const dx = e.clientX-D3.x, dy = e.clientY-D3.y; if(!D3.moved && Math.hypot(dx,dy) < 5) return;
-  D3.moved = true; D3.x = e.clientX; D3.y = e.clientY; V.yaw = (V.yaw + dx*.5 + 360) % 360; V.pit = Math.max(20, Math.min(85, V.pit + dy*.3)); m3Refresh(); });
+  D3.moved = true; D3.x = e.clientX; D3.y = e.clientY;
+  if(e.shiftKey){ const k = 1/$("m3").getScreenCTM().a; V.px -= dx*k; V.py -= dy*k; } else { V.yaw = (V.yaw + dx*.5 + 360) % 360; V.pit = Math.max(20, Math.min(85, V.pit + dy*.3)); }
+  m3Refresh(); });
+document.addEventListener("wheel", e => { if(!e.target.closest || !e.target.closest(".m3w")) return; e.preventDefault(); m3Zoom(e.deltaY < 0 ? 1.15 : 1/1.15, e.clientX, e.clientY); }, {passive:false});
 window.addEventListener("pointerup", () => { D3.on = false; setTimeout(() => D3.moved = false, 60); });
 document.addEventListener("click", e => { if(D3.moved){ e.stopPropagation(); e.preventDefault(); D3.moved = false; } }, true);
-document.addEventListener("input", e => { if(e.target.id !== "hora3") return; V.hora = +e.target.value; $("hora3t").textContent = fmtH(V.hora); m3Refresh(); });
+document.addEventListener("input", e => { if(e.target.id !== "hora3") return; V.hora = +e.target.value; $("hora3t").textContent = fmtH(V.hora); m3Refresh(); if(FP.setSun) FP.setSun(); });
 document.addEventListener("click", e => { const a = e.target.closest("[data-a3]"); if(!a) return; const [k,v] = a.dataset.a3.split(",");
-  if(k==="reset"){ V.yaw = 30; V.pit = 52; } else if(k==="yaw") V.yaw = (V.yaw + +v + 360) % 360; else V.pit = Math.max(20, Math.min(85, V.pit + +v)); m3Refresh(); });
+  if(k==="zoom") m3Zoom(+v); else if(k==="reset"){ V.yaw = 30; V.pit = 52; V.z = 1; V.px = 0; V.py = 0; } else if(k==="yaw") V.yaw = (V.yaw + +v + 360) % 360; else V.pit = Math.max(20, Math.min(85, V.pit + +v)); m3Refresh(); });
+
+// ===== RECORRIDO EN PRIMERA PERSONA (Three.js; se descarga solo al abrir esta vista) =====
+let THREE_P = null;
+const loadThree = () => THREE_P ||= new Promise((ok,ko) => { if(window.THREE) return ok();
+  const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; sc.onload = ok;
+  sc.onerror = () => { THREE_P = null; ko(new Error("No se pudo cargar el visor 3D.")); }; document.head.appendChild(sc); });
+const FP = {x:null, z:0, yaw:0, pit:0, y:8.5, keys:{}, setSun:null};
+const EYE = 8.5;   // altura de los ojos (≈ 1,7 m con 1 unidad ≈ 0,2 m)
+function fpHtml(){
+  const b = mapaData().m; let r = 0, g = 0; MAPA.b.forEach(x => { const o = b[x.id]; if(o) o.inc > 0 ? r++ : g++; });
+  return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${g}</b> sin incidencias</span>
+    <span class="m3c"><label class="hora" title="Posición del sol (Lima, hoy)">☀ <input type="range" id="hora3" min="6" max="18" step="0.25" value="${V.hora}"><b id="hora3t">${fmtH(V.hora)}</b></label></span></div>
+    <div class="mapw fpw"><canvas id="fpc"></canvas><div class="fpx"></div><div id="fph" class="fph"><i class="fa-solid fa-spinner fa-spin"></i> Cargando visor 3D…</div>
+    <div class="fpd"><button data-k4="w">▲</button><button data-k4="a">◀</button><button data-k4="s">▼</button><button data-k4="d">▶</button></div></div>`;
+}
+const pip = (x,z,poly) => { let c = false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const a = poly[i], b = poly[j]; if((a[1]>z) !== (b[1]>z) && x < (b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]) c = !c; } return c; };
+async function fpInit(){
+  const cv = $("fpc"); if(!cv) return;
+  try { await loadThree(); } catch(err){ const h = $("fph"); if(h) h.textContent = err.message + " Revisa la conexión y vuelve a abrir esta pestaña."; return; }
+  if(!cv.isConnected) return;
+  const T = THREE, g = geo3(), {m} = mapaData(), col = id => !m[id] ? 0xcbd5e1 : m[id].inc > 0 ? 0xef4444 : 0x22c55e;
+  let renderer; try { renderer = new T.WebGLRenderer({canvas:cv, antialias:true}); } catch(e){ $("fph").textContent = "Tu navegador no permite WebGL."; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2)); renderer.shadowMap.enabled = true;
+  const scene = new T.Scene(); scene.background = new T.Color(0xcfe3f5); scene.fog = new T.Fog(0xcfe3f5, 700, 2800);
+  const cam = new T.PerspectiveCamera(70, 1, 1, 6000); cam.rotation.order = "YXZ";
+  const hemi = new T.HemisphereLight(0xffffff, 0x8a97a8, .8); scene.add(hemi);
+  const [vx,vy,vw,vh] = MAPA.vb, cx = vx+vw/2, cz = vy+vh/2, R = g.R;
+  const sun = new T.DirectionalLight(0xfff1d6, .95); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0008;
+  Object.assign(sun.shadow.camera, {left:-R, right:R, top:R, bottom:-R, near:1, far:5000}); sun.target.position.set(cx,0,cz); scene.add(sun, sun.target);
+  FP.setSun = () => { const S = sol(V.hora), a = Math.max(S.alt, .05); sun.position.set(cx+S.hx*Math.cos(a)*2500, Math.sin(a)*2500, cz+S.hy*Math.cos(a)*2500);
+    sun.intensity = S.alt > .03 ? .95 : .1; hemi.intensity = S.alt > .03 ? .8 : .35; };
+  FP.setSun();
+  // suelo: terreno + veredas (texturas desde los trazos del plano)
+  const bx = vx-60, by = vy-60, bw = vw+120, bh = vh+120, S2 = 2048, k = S2/Math.max(bw,bh), c2 = document.createElement("canvas"); c2.width = Math.round(bw*k); c2.height = Math.round(bh*k);
+  const x2 = c2.getContext("2d"); x2.fillStyle = "#dfe5ec"; x2.fillRect(0,0,c2.width,c2.height); x2.setTransform(k,0,0,k,-bx*k,-by*k);
+  x2.fillStyle = "#f1f5f9"; x2.fill(new Path2D(MAPA.bd)); x2.fillStyle = "#e3e8ef"; MAPA.ex.forEach(d => x2.fill(new Path2D(d), "evenodd"));
+  const so = m.EX16; x2.fillStyle = !so ? "#cdd6e3" : so.inc > 0 ? "#fca5a5" : "#86efac"; x2.fill(new Path2D(MAPA.sw), "evenodd");
+  const tex = new T.CanvasTexture(c2); tex.anisotropy = 8;
+  const ground = new T.Mesh(new T.PlaneGeometry(bw,bh), new T.MeshLambertMaterial({map:tex})); ground.rotation.x = -Math.PI/2; ground.position.set(bx+bw/2,0,by+bh/2); ground.receiveShadow = true; scene.add(ground);
+  // bloques
+  const SW = new T.Matrix4().set(1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1), solids = [], pick = [], labels = [];
+  const prism = (poly,h,color,id) => { const sh = new T.Shape(poly.map(([x,y]) => new T.Vector2(x,y))), hh = Math.max(h,.4);
+    const geo = new T.ExtrudeGeometry(sh, {depth:hh, bevelEnabled:false}); geo.applyMatrix4(SW); geo.computeVertexNormals();
+    const mesh = new T.Mesh(geo, new T.MeshLambertMaterial({color, side:T.DoubleSide})); mesh.castShadow = h > 1; mesh.receiveShadow = true; mesh.userData.id = id; scene.add(mesh); pick.push(mesh);
+    if(h > 1){ scene.add(new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({color:0x0f172a, transparent:true, opacity:.35}))); solids.push({poly, h, bb:[Math.min(...poly.map(p => p[0])), Math.max(...poly.map(p => p[0])), Math.min(...poly.map(p => p[1])), Math.max(...poly.map(p => p[1]))]}); } };
+  const wall = (a,q,h,color,id) => { const dx = q[0]-a[0], dz = q[1]-a[1], L = Math.hypot(dx,dz); if(L < .5) return;
+    const mesh = new T.Mesh(new T.BoxGeometry(L, h, 1.6), new T.MeshLambertMaterial({color})); mesh.position.set((a[0]+q[0])/2, h/2, (a[1]+q[1])/2); mesh.rotation.y = -Math.atan2(dz,dx); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.id = id; scene.add(mesh); pick.push(mesh); };
+  g.items.forEach(({b,polys}) => { const id = b.id, n = pisos(id), h = n*FH, c = col(id), pt = PARTS[id];
+    if(b.perim){ const p = polys[0]; for(let i=0;i<p.length-1;i++) wall(p[i], p[i+1], Math.max(h,9), c, id); return; }
+    (pt ? partes(polys[0], pt, h, n) : polys.map(p => [p,h,n])).forEach(([p,hh]) => { if(p.length > 2) prism(p, hh, c, id); });
+    (pt && pt.fence || []).forEach(([a,q]) => wall(a, q, 9, c, id));
+    const sp = document.createElement("canvas"); sp.width = 192; sp.height = 80; const sx = sp.getContext("2d"); sx.font = "bold 52px sans-serif"; sx.textAlign = "center"; sx.textBaseline = "middle";
+    sx.lineWidth = 9; sx.strokeStyle = "#fff"; sx.strokeText(lab(id), 96, 42); sx.fillStyle = "#0f172a"; sx.fillText(lab(id), 96, 42);
+    const spr = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(sp), transparent:true, depthTest:false})); spr.scale.set(48,20,1); spr.position.set(b.lx, h+14, b.ly); spr.renderOrder = 5; scene.add(spr); labels.push(spr); });
+  // cámara inicial: frente al Comando (B1)
+  if(FP.x === null){ const b1 = MAPA.b.find(b => b.id==="B1"); FP.x = b1.lx; FP.z = b1.ly+190; FP.yaw = Math.atan2(-(b1.lx-FP.x), -(b1.ly-FP.z)); FP.pit = -.08; }
+  const free = (x,z,y) => !solids.some(s => y < s.h+2 && [[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].some(([dx,dz]) => { const X = x+dx, Z = z+dz; return X>s.bb[0] && X<s.bb[1] && Z>s.bb[2] && Z<s.bb[3] && pip(X,Z,s.poly); }));
+  // controles
+  let drag = null;
+  cv.onpointerdown = e => { drag = {x:e.clientX, y:e.clientY}; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if(!drag) return; FP.yaw -= (e.clientX-drag.x)*.004; FP.pit = Math.max(-1.3, Math.min(1.3, FP.pit - (e.clientY-drag.y)*.004)); drag = {x:e.clientX, y:e.clientY}; };
+  cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  const ray = new T.Raycaster(), mid = new T.Vector2(0,0); let fr = 0, last = performance.now();
+  const loop = t => {
+    if(!cv.isConnected){ renderer.dispose(); return; } requestAnimationFrame(loop);
+    const dt = Math.min(.05, (t-last)/1000); last = t;
+    const w = cv.clientWidth, h = cv.clientHeight; if(cv.width !== Math.round(w*renderer.getPixelRatio()) || cv.height !== Math.round(h*renderer.getPixelRatio())){ renderer.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); }
+    const K = FP.keys, sp = (K.shift ? 70 : 24)*dt, fw = (K.w||K.arrowup ? 1 : 0)-(K.s||K.arrowdown ? 1 : 0), rt = (K.d||K.arrowright ? 1 : 0)-(K.a||K.arrowleft ? 1 : 0);
+    if(fw || rt){ const sn = Math.sin(FP.yaw), cs = Math.cos(FP.yaw), dx = (-sn*fw+cs*rt)*sp, dz = (-cs*fw-sn*rt)*sp;
+      if(free(FP.x+dx, FP.z+dz, FP.y)){ FP.x += dx; FP.z += dz; } else if(free(FP.x+dx, FP.z, FP.y)) FP.x += dx; else if(free(FP.x, FP.z+dz, FP.y)) FP.z += dz; }
+    if(K.e) FP.y = Math.min(600, FP.y+sp*.8); if(K.q) FP.y = Math.max(EYE, FP.y-sp*.8);
+    cam.position.set(FP.x, FP.y, FP.z); cam.rotation.set(FP.pit, FP.yaw, 0);
+    labels.forEach(l => { l.visible = Math.hypot(l.position.x-FP.x, l.position.z-FP.z) < 850; });
+    if(++fr % 8 === 0){ ray.setFromCamera(mid, cam); const hit = ray.intersectObjects(pick)[0], hud = $("fph");
+      if(hud){ if(hit && hit.distance < 1500){ const id = hit.object.userData.id, b = MAPA.b.find(x => x.id===id), o = m[id], n = pisos(id);
+        hud.innerHTML = `<b>${esc(lab(id))}</b> · ${esc(b.n)}${n ? ` · ${n} piso${n===1?"":"s"}` : ""}<br>${o ? `${num(o.n)} modelo${o.n===1?"":"s"} · <b style="color:${o.inc?"#fca5a5":"#86efac"}">${num(o.inc)} incidencias</b>` : "sin modelos"}`; }
+        else hud.innerHTML = "W A S D o flechas para caminar · arrastra para mirar · Mayús corre · E / Q suben y bajan"; } }
+    renderer.render(scene, cam);
+  };
+  requestAnimationFrame(loop);
+}
+window.addEventListener("keydown", e => { if(!$("fpc") || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if(["w","a","s","d","q","e","shift","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){ FP.keys[k] = true; if(k.startsWith("arrow")) e.preventDefault(); } });
+window.addEventListener("keyup", e => { delete FP.keys[e.key.toLowerCase()]; });
+window.addEventListener("blur", () => { FP.keys = {}; });
+["pointerdown"].forEach(ev => document.addEventListener(ev, e => { const b = e.target.closest && e.target.closest("[data-k4]"); if(!b) return; FP.keys[b.dataset.k4] = true; const up = () => { delete FP.keys[b.dataset.k4]; window.removeEventListener("pointerup", up); }; window.addEventListener("pointerup", up); }));
 
 // ===== VISUALIZACIONES =====
-const V = {tab:"plano", by:"esp", met:"inc", yaw:30, pit:52, hora:10};
+const V = {tab:"plano", by:"esp", met:"inc", yaw:30, pit:52, hora:10, z:1, px:0, py:0};
 const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
 const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
 const unit = () => V.met==="inc" ? "incidencias" : "modelos";
@@ -531,12 +633,12 @@ function groups(){
   return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 function bars(){
-  seg("sTab",[["plano","🗺 Plano"],["p3d","🧊 Plano 3D"],["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
+  seg("sTab",[["plano","🗺 Plano"],["p3d","🧊 Plano 3D"],["fp","🚶 Recorrido"],["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
   seg("sBy",[["esp","Especialidad"],["ut","UT"],["bl","Bloque"]],"by");
   seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
   $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
-  $("sMet").style.display = (V.tab==="top"||V.tab==="plano"||V.tab==="p3d") ? "none" : "";
-  const notes = {p3d:"Arrastra para girar e inclinar. La altura sale de los pisos de cada bloque (tabla FLOORS en el código). Clic en un bloque para filtrar la tabla.",plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
+  $("sMet").style.display = (V.tab==="top"||V.tab==="plano"||V.tab==="p3d"||V.tab==="fp") ? "none" : "";
+  const notes = {fp:"Camina por el plano a nivel de calle: W A S D o flechas, arrastra para mirar, Mayús para correr, E / Q para subir o bajar. El visor se descarga solo al abrir esta pestaña.",p3d:"Arrastra para girar e inclinar, rueda para acercar, Mayús + arrastrar para mover. La altura sale de los pisos de cada bloque (tabla FLOORS en el código). Clic en un bloque para filtrar la tabla.",plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
     bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
     donut:"Haz clic en una porción o en la leyenda para filtrar.",
     heat:"Cada celda cruza UT × Especialidad. Haz clic para filtrar ambas a la vez.",
@@ -566,11 +668,13 @@ function bars(){
   }
   if(V.tab==="plano") h = mapaHtml();
   if(V.tab==="p3d") h = mapa3Html();
+  if(V.tab==="fp") h = fpHtml();
   if(V.tab==="top"){
     const t = [...cur].sort((a,b) => b.inc-a.inc).filter(r => r.inc>0).slice(0,10), mx = Math.max(1, t[0]?.inc||1);
     h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Abrir documento" style="color:var(--pri)"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:""}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
   }
   $("viz").innerHTML = h;
+  if(V.tab==="fp") fpInit();
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("[data-w]").forEach(el => el.style.width = el.dataset.w + "%")));
 }
 // controles, celdas y tooltip
