@@ -102,7 +102,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 // Si prefieres fijarlo, escribe el nombre exacto, por ejemplo: "NPI.xlsx"
 const NPI_ARCHIVO = "";
 
-let META = {}, COLS = [], rows = [];
+let META = {}, COLS = [], rows = [], ETQ = "";
+const etiqueta = n => String(n||"").replace(/\.(xlsx|xlsm|xls)$/i,"").replace(/^NPI[\s_\-]*/i,"").replace(/[_]+/g," ").trim();
 let F = {esp:"", bl:"", enc:"", piso:"", link:""};
 const FILTROS = [["esp","Especialidad","ESPECIALIDAD",true], ["bl","Bloque","BLOQUE",false], ["enc","Encargado","ENCARGADOC",false], ["piso","Piso","PISO",true]];
 
@@ -174,7 +175,8 @@ function leer(data){
   throw new Error("No encontré una hoja con la columna “PLANO APROBADO”.");
 }
 
-function cargarDatos(res){
+function cargarDatos(res, nombre){
+  ETQ = etiqueta(nombre);
   META = res.meta; COLS = res.cols;
   rows = res.rows.map(r => {
     const o = {...r, f:{}};
@@ -183,7 +185,7 @@ function cargarDatos(res){
     return o;
   });
   F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = "";
-  $("sub").textContent = "EOPNP - SUPERVISIÓN · Hoja " + res.hoja + (META.codigo ? " · " + META.codigo : "");
+  $("sub").textContent = "EOPNP - SUPERVISIÓN · NPI de " + (ETQ || META.fecha || res.hoja) + (META.codigo ? " · " + META.codigo : "");
   construirFiltros(); $("thead").innerHTML = "<tr>" + COLS.map(c => `<th>${esc(c.name)}</th>`).join("") + "</tr>"; actualizar();
 }
 
@@ -208,7 +210,7 @@ async function cargarRemoto(){
     aviso(`<i class="fa-solid fa-spinner fa-spin"></i> Cargando <b>${esc(nombre)}</b>… (si el archivo es grande puede tardar unos segundos)`, true);
     const r = await fetch(encodeURIComponent(nombre) + "?v=" + Date.now());
     if(!r.ok) throw new Error("HTTP " + r.status);
-    cargarDatos(leer(await r.arrayBuffer())); aviso("");
+    cargarDatos(leer(await r.arrayBuffer()), nombre); aviso("");
   }catch(e){
     console.warn(e);
     aviso(`<b>No pude cargar el NPI automáticamente${nombre ? " (“" + esc(nombre) + "”)" : ""}.</b> ${esc(e.message || "")}<br>Sube el Excel a la misma carpeta de GitHub como <b>NPI.xlsx</b> (o con un nombre que empiece por <b>NPI</b>) y usa GitHub Pages. Mientras tanto, usa <b>“Cargar otro Excel”</b>.`);
@@ -216,8 +218,8 @@ async function cargarRemoto(){
   }
 }
 $("manual").onclick = () => $("file").click();
-$("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader();
-  r.onload = ev => { try{ cargarDatos(leer(new Uint8Array(ev.target.result))); aviso(""); }catch(err){ aviso("<b>No se pudo leer el archivo.</b> " + esc(err.message)); } };
+$("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const nombreArchivo = f.name, r = new FileReader();
+  r.onload = ev => { try{ cargarDatos(leer(new Uint8Array(ev.target.result)), nombreArchivo); aviso(""); }catch(err){ aviso("<b>No se pudo leer el archivo.</b> " + esc(err.message)); } };
   r.readAsArrayBuffer(f); e.target.value = ""; };
 
 // ===== FILTROS =====
@@ -250,7 +252,7 @@ function actualizar(){
   const cur = filtrar();
   const planos = new Set(rows.flatMap(r => r.planos)), sinLink = rows.filter(r => r.planos.length && !tieneLink(r)).length;
   $("kpis").innerHTML = [
-    [META.npi || "—", "N° de NPI", ""], [META.fecha || "—", "fecha", ""], [rows.length, "ítems notificados", ""],
+    [META.npi || "—", "N° de NPI", ""], [ETQ || META.fecha || "—", "NPI del archivo", ""], [rows.length, "ítems notificados", ""],
     [planos.size, "planos aprobados distintos", ""], [rows.length - sinLink, "ítems con link", "ok"], [sinLink, "ítems sin link", sinLink ? "pen" : "ok"]
   ].map(k => `<div class="kpi ${k[2]}"><b>${esc(k[0])}</b><span>${k[1]}</span></div>`).join("");
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
