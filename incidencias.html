@@ -125,6 +125,13 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .bk.perim:hover path:not(.hit){stroke-width:10}
 .bk.perim.on path:not(.hit){stroke:#1a4175}
 .mlb{font:700 21px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+
+.m3w{user-select:none;-webkit-user-select:none;cursor:grab;touch-action:pan-y}.m3w:active{cursor:grabbing}
+.b3 path{stroke:rgba(15,23,42,.55);stroke-width:1;stroke-linejoin:round}
+.b3[data-k]{cursor:pointer}.b3[data-k]:hover path{stroke:#0f172a;stroke-width:2.5}
+.b3.on path{stroke:#1a4175;stroke-width:3}
+.m3.has-sel .b3:not(.on){opacity:.35}
+.m3c{display:inline-flex;gap:.3rem;margin-left:auto}.m3c button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.15rem .55rem;font-size:.8rem;cursor:pointer;color:#334155}.m3c button:hover{background:#f1f5f9}
 .mex{fill:#eceff3;stroke:#fca5a5;stroke-width:2;stroke-dasharray:7 5}
 .mo{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow:auto}
 .mo.on{display:flex}
@@ -317,7 +324,7 @@ function kpis(){
 // ===== PLANO DE BLOQUES =====
 const MAPA = {"vb":[381,56,1932,1583],"bd":"M636.0 592.1L661.1 592.1L725.6 514.3L718.1 427.2L829.6 292.6L892.3 290.1L1128.7 483.3L1160.5 484.4L1276.4 333.5L1522.7 430.8L1540.3 436.9L1558.2 442.8L1581.0 446.4L1605.7 449.4L1639.8 450.0L1669.9 450.0L1688.0 448.9L1709.3 445.7L1738.5 436.5L1769.9 422.9L1802.0 405.9L1831.9 384.6L1860.8 362.0L1907.9 323.6L1954.7 290.1L1988.2 268.6L2032.1 237.4L2081.4 205.3L2139.8 165.3L2188.1 131.6L2234.0 100.6L2245.3 115.3L2245.3 127.9L2267.7 162.3L2170.0 455.7L2054.0 800.0L1978.0 1025.9L1973.9 1039.9L1714.7 1379.2L1394.4 1594.3L427.0 802.7L425.7 783.9L589.4 585.1L631.7 584.8L635.8 586.6L636.0 592.1Z","ex":["M1324.4 1395.1L1310.8 1411.6L1319.9 1419.6L1299.3 1444.2L1289.8 1435.9L1264.9 1466.0L1353.1 1538.3L1377.8 1507.8L1368.0 1499.9L1387.7 1475.3L1396.8 1482.8L1410.7 1466.1L1324.4 1395.1Z","M510.4 689.6L624.9 783.2L539.8 887.8L435.6 803.9L435.6 785.0L510.4 689.6Z","M790.1 361.1L803.8 487.2L817.4 486.2L813.9 439.1L824.8 439.1L824.8 448.2L833.2 448.2L833.2 458.9L841.6 458.9L841.6 465.8L853.3 464.9L853.3 472.5L921.9 468.8L921.9 458.9L929.5 458.9L929.5 449.9L944.8 444.8L961.3 417.5L953.8 345.5L897.7 300.8L841.6 306.1L790.1 361.1Z","M1385.9 1303.1L1441.3 1349.2L1408.1 1389.9L1352.3 1344.4L1385.9 1303.1Z"],"b":[{"id":"EX8","n":"Picadero circular 3","ut":"UT5","lx":2228,"ly":155,"d":"M2253.6 157.1C2253.6 171.4 2241.9 183.0 2227.6 183.0C2213.3 183.0 2201.6 171.4 2201.6 157.1C2201.6 142.7 2213.3 131.1 2227.6 131.1C2241.9 131.1 2253.6 142.7 2253.6 157.1Z"},{"id":"EX7","n":"Picadero circular 2","ut":"UT5","lx":2176,"ly":171,"d":"M2200.2 173.7C2200.2 188.0 2188.6 199.6 2174.2 199.6C2159.9 199.6 2148.3 188.0 2148.3 173.7C2148.3 159.3 2159.9 147.7 2174.2 147.7C2188.6 147.7 2200.2 159.3 2200.2 173.7Z"},{"id":"EX6","n":"Picadero circular 1","ut":"UT5","lx":2129,"ly":204,"d":"M2153.2 205.8C2153.2 220.1 2141.5 231.8 2127.2 231.8C2112.8 231.8 2101.2 220.1 2101.2 205.8C2101.2 191.4 2112.8 179.8 2127.2 179.8C2141.5 179.8 2153.2 191.4 2153.2 205.8Z"},{"id":"EX9","n":"Picadero circular 4","ut":"UT5","lx":2182,"ly":245,"d":"M2207.1 246.1C2207.1 260.4 2195.5 272.0 2181.1 272.0C2166.8 272.0 2155.2 260.4 2155.2 246.1C2155.2 231.7 2166.8 220.1 2181.1 220.1C2195.5 220.1 2207.1 231.7 2207.1 246.1Z"},{"id":"B20","n":"Caballeriza","ut":"UT5","lx":2083,"ly":336,"d":"M1998.3 356.3L1976.4 338.1L2078.6 214.3L2100.6 232.4L1998.3 356.3ZM2027.9 379.5L2003.5 359.3L2105.8 235.4L2130.2 255.6L2027.9 379.5ZM2075.2 422.7L2049.6 401.9L2154.2 273.2L2179.8 294.0L2075.2 422.7ZM2102.6 446.4L2078.1 426.2L2183.9 298.2L2208.3 318.3L2102.6 446.4ZM2004.0 407.7L1939.9 354.7L1957.7 333.2L2021.8 386.1L2004.0 407.7ZM2101.2 488.6L2029.7 429.6L2048.0 407.4L2119.5 466.4L2101.2 488.6Z"},{"id":"B21","n":"Administración de caballerizas","ut":"UT5","lx":1951,"ly":404,"d":"M1969.3 449.9L1909.2 400.3L1937.4 366.1L1997.5 415.8L1969.3 449.9Z"},{"id":"B27","n":"Subestación 02","ut":"UT6","lx":1267,"ly":431,"d":"M1250.8 451.3L1225.7 430.6L1242.3 410.4L1267.4 431.1L1250.8 451.3Z"},{"id":"B25","n":"Guardia de prevención de riesgo","ut":"UT5","lx":1554,"ly":472,"d":"M1556.4 505.1L1522.2 476.9L1547.5 446.3L1581.7 474.5L1556.4 505.1Z"},{"id":"B23","n":"Servicios generales (cisterna 03)","ut":"UT4","lx":1446,"ly":491,"d":"M1482.9 580.3L1350.5 472.7L1408.5 401.3L1540.9 508.9L1482.9 580.3Z"},{"id":"EX11A","n":"Picadero de arena 30x60 m","ut":"UT5","lx":2043,"ly":516,"d":"M2074.9 595.6L1966.3 508.4L1965.4 489.8L1999.4 447.6L2015.9 446.0L2125.1 533.8L2125.9 548.9L2090.2 593.3L2074.9 595.6Z"},{"id":"B19","n":"Capilla","ut":"UT4","lx":1004,"ly":523,"d":"M1011.2 551.9L976.0 522.9L998.4 495.8L1033.6 524.9L1011.2 551.9Z"},{"id":"B18","n":"Casino","ut":"UT4","lx":1288,"ly":552,"d":"M1318.6 610.4L1227.9 535.6L1261.0 495.6L1351.6 570.4L1318.6 610.4Z"},{"id":"EX13","n":"Cerco perimétrico","ut":"UT6","lx":693,"ly":554,"perim":1,"d":"M636.0 592.1L661.1 592.1L725.6 514.3L718.1 427.2L829.6 292.6L892.3 290.1L1128.7 483.3L1160.5 484.4L1276.4 333.5L1522.7 430.8L1540.3 436.9L1558.2 442.8L1581.0 446.4L1605.7 449.4L1639.8 450.0L1669.9 450.0L1688.0 448.9L1709.3 445.7L1738.5 436.5L1769.9 422.9L1802.0 405.9L1831.9 384.6L1860.8 362.0L1907.9 323.6L1954.7 290.1L1988.2 268.6L2032.1 237.4L2081.4 205.3L2139.8 165.3L2188.1 131.6L2234.0 100.6L2245.3 115.3L2245.3 127.9L2267.7 162.3L2170.0 455.7L2054.0 800.0L1978.0 1025.9L1973.9 1039.9L1714.7 1379.2L1394.4 1594.3L427.0 802.7L425.7 783.9L589.4 585.1L631.7 584.8L635.8 586.6L636.0 592.1Z"},{"id":"B22","n":"Picadero techado","ut":"UT5","lx":1686,"ly":564,"d":"M1665.5 671.5L1579.5 601.6L1695.0 459.4L1781.0 529.3L1665.5 671.5Z"},{"id":"B26","n":"Data center","ut":"UT4","lx":1073,"ly":580,"d":"M1048.5 530.3L1127.4 595.5L1099.3 629.6L1020.4 564.4L1048.5 530.3Z"},{"id":"EX10","n":"Picadero de competencias","ut":"UT5","lx":1810,"ly":600,"d":"M1790.6 731.6L1686.7 647.2L1835.2 464.6L1939.0 548.9L1790.6 731.6Z"},{"id":"B33","n":"Cisterna 05","ut":"UT2","lx":1360,"ly":604,"d":"M1361.7 604.3L1378.6 583.9L1399.9 601.5L1383.1 621.9L1361.7 604.3Z"},{"id":"EX11B","n":"Picadero de arena 40x70 m","ut":"UT5","lx":2001,"ly":638,"d":"M2028.0 728.5L1906.4 630.9L1904.3 612.9L1956.3 548.2L1973.1 546.6L2095.5 644.9L2096.8 661.5L2043.7 727.6L2028.0 728.5Z"},{"id":"B1","n":"Comando","ut":"UT4","lx":804,"ly":649,"d":"M853.2 539.2L895.6 574.1L840.4 641.3L845.4 645.5L806.8 692.6L801.9 688.0L746.2 755.8L703.8 720.9L853.2 539.2Z"},{"id":"B24","n":"Guardia de honor","ut":"UT4","lx":615,"ly":668,"d":"M590.1 614.7H639.7V721.3H590.1Z"},{"id":"EX4","n":"Losa de oficiales","ut":"UT6","lx":1068,"ly":690,"d":"M1096.8 679.7L1059.1 725.3L1034.6 705.1L1072.2 659.5L1096.8 679.7Z"},{"id":"B2","n":"Aulas y oficinas","ut":"UT3","lx":1168,"ly":710,"d":"M1115.6 850.6L1044.3 791.8L1231.0 565.7L1302.2 624.5L1115.6 850.6Z"},{"id":"B15","n":"Polígono de tiro abierto","ut":"UT5","lx":1945,"ly":724,"d":"M1841.1 694.7L1897.4 625.5L2054.2 752.8L1997.9 822.1L1841.1 694.7Z"},{"id":"EX1","n":"Patio de honor","ut":"UT6","lx":895,"ly":728,"d":"M1070.6 659.1L863.8 913.6L724.7 800.7L931.6 546.1L1070.6 659.1Z"},{"id":"B14A","n":"Armería","ut":"UT4","lx":1707,"ly":731,"d":"M1728.7 802.0L1634.1 723.9L1685.0 662.3L1779.6 740.3L1728.7 802.0Z"},{"id":"B17","n":"Comedor y cocina de cadetes","ut":"UT4","lx":1464,"ly":749,"d":"M1548.0 895.5L1316.9 704.6L1402.3 601.2L1633.4 792.1L1548.0 895.5Z"},{"id":"EX14","n":"08 torreones","ut":"UT6","lx":407,"ly":790,"c":[[833,298],[1878,357],[1056,431],[430,777],[1220,1444],[696,1014],[2193,139],[1280,346]]},{"id":"EX2","n":"Cenotafio","ut":"UT6","lx":983,"ly":798,"d":"M1023.7 789.3L983.0 838.6L938.9 821.2L997.6 750.2L1023.7 789.3Z"},{"id":"B16","n":"Polígono de entrenamiento táctico","ut":"UT5","lx":1889,"ly":835,"d":"M1743.2 814.1L1839.3 695.6L2026.6 847.6L1930.5 966.0L1743.2 814.1Z"},{"id":"EX5","n":"Losa comedor de cadetes","ut":"UT6","lx":1381,"ly":854,"d":"M1526.4 898.1L1452.5 987.5L1233.8 806.9L1307.7 717.5L1526.4 898.1Z"},{"id":"B28","n":"Subestación 03","ut":"UT6","lx":1765,"ly":874,"d":"M1767.0 876.4L1746.8 859.7L1762.3 840.9L1782.5 857.6L1767.0 876.4Z"},{"id":"B3","n":"Auditorio","ut":"UT4","lx":1019,"ly":895,"d":"M1033.3 817.2L1093.3 868.0L1060.0 924.7L1055.5 922.2L1038.9 949.4L1032.4 945.4L1011.2 979.5L944.8 923.3L973.6 895.1L967.9 888.1L989.6 866.1L987.0 863.3L1033.3 817.2Z"},{"id":"B5A","n":"Dormitorio cadetes torre A","ut":"UT3","lx":1310,"ly":936,"d":"M1404.4 1072.9L1157.4 869.0L1211.3 803.8L1458.3 1007.7L1404.4 1072.9Z"},{"id":"B6","n":"Piscina techada","ut":"UT5","lx":1629,"ly":943,"d":"M1547.3 969.9L1577.1 933.2L1572.1 929.1L1604.1 889.7L1609.1 893.7L1640.4 857.7L1649.8 865.3L1662.3 850.3L1713.0 891.2L1701.2 905.2L1709.4 912.0L1616.7 1025.9L1547.3 969.9Z"},{"id":"B14B","n":"Polígono electrónico","ut":"UT4","lx":1862,"ly":948,"d":"M1887.5 1009.9L1798.0 936.0L1835.3 890.8L1924.8 964.7L1887.5 1009.9Z"},{"id":"EX3","n":"Campo de entrenamiento","ut":"UT6","lx":752,"ly":953,"d":"M717.0 838.1L867.3 959.8L809.8 1030.4L783.9 1009.5L761.3 1037.7L639.8 936.5L717.0 838.1Z"},{"id":"B34","n":"Cisterna 04","ut":"UT2","lx":1063,"ly":963,"d":"M1049.3 985.2L1065.2 966.0L1083.0 980.7L1067.1 999.9L1049.3 985.2Z"},{"id":"OEG","n":"Casetas int. comunicaciones","ut":"UT2","lx":1509,"ly":986,"d":"M550.9 897.8L541.7 890.1L547.9 882.6L557.1 890.2L550.9 897.8ZM966.1 372.2L956.9 364.5L963.1 357.0L972.4 364.6L966.1 372.2ZM1149.1 1391.2L1139.8 1383.6L1146.1 1376.0L1155.3 1383.7L1149.1 1391.2Z"},{"id":"B30","n":"Subestación 04","ut":"UT6","lx":1016,"ly":1021,"d":"M1020.2 1021.0L1036.4 1001.4L1054.2 1016.1L1038.0 1035.7L1020.2 1021.0Z"},{"id":"B5B","n":"Dormitorio cadetes torre B","ut":"UT3","lx":1237,"ly":1022,"d":"M1342.9 1161.8L1093.2 955.6L1148.3 888.9L1398.0 1095.1L1342.9 1161.8Z"},{"id":"B31","n":"Cisterna 01","ut":"UT2","lx":790,"ly":1058,"d":"M790.0 1065.1L766.0 1045.2L787.1 1019.6L811.1 1039.4L790.0 1065.1Z"},{"id":"B4","n":"Vivienda de oficiales","ut":"UT3","lx":1172,"ly":1101,"d":"M1278.5 1237.1L1037.4 1038.1L1084.1 981.6L1325.1 1180.6L1278.5 1237.1Z"},{"id":"B11","n":"Losa deportiva A01 y vestidor","ut":"UT6","lx":997,"ly":1142,"d":"M983.1 1194.8L971.5 1209.3L935.8 1181.0L947.2 1166.7L938.2 1159.7L1003.3 1080.1L1056.9 1123.4L993.2 1202.7L983.1 1194.8Z"},{"id":"B7","n":"Cancha multiuso","ut":"UT5","lx":1435,"ly":1160,"d":"M1421.0 1238.4L1359.4 1187.5L1449.0 1078.9L1510.7 1129.8L1421.0 1238.4Z"},{"id":"B8","n":"Campo de fútbol, pista atlética y tribunas","ut":"UT7","lx":1706,"ly":1166,"d":"M1512.1 1227.5C1499.5 1273.9 1515.4 1325.5 1556.3 1356.8C1610.0 1398.0 1686.7 1388.2 1727.4 1335.0L1860.6 1158.6C1901.3 1105.4 1890.8 1028.9 1837.0 987.7C1805.9 963.8 1767.0 957.1 1732.0 965.9L1710.7 949.9L1665.9 1009.5L1640.7 1042.8L1634.8 1038.0L1624.7 1050.5L1594.1 1027.1L1529.2 1113.2L1559.3 1136.5L1549.7 1149.1L1556.1 1154.8L1532.7 1185.8L1505.3 1222.2L1512.1 1227.5Z"},{"id":"B12","n":"Losa deportiva A02 y vestidor","ut":"UT6","lx":1050,"ly":1187,"d":"M1038.0 1238.9L1026.4 1253.6L990.6 1225.3L1002.2 1210.9L993.7 1203.1L1057.3 1123.7L1110.3 1166.6L1046.5 1245.5L1038.0 1238.9Z"},{"id":"B32","n":"Cisterna 02","ut":"UT2","lx":1517,"ly":1195,"d":"M1486.3 1172.7L1515.6 1137.2L1545.9 1162.2L1516.6 1197.8L1486.3 1172.7Z"},{"id":"B13","n":"Losa deportiva oficiales y vestidor","ut":"UT6","lx":1105,"ly":1229,"d":"M1091.6 1282.9L1080.0 1297.5L1044.3 1269.2L1055.8 1254.9L1047.3 1247.1L1111.1 1168.2L1167.2 1212.0L1103.6 1292.3L1091.6 1282.9Z"},{"id":"B9","n":"Gimnasio","ut":"UT4","lx":1351,"ly":1270,"d":"M1343.7 1331.7L1294.2 1290.8L1366.7 1203.0L1416.2 1243.9L1343.7 1331.7Z"},{"id":"B10","n":"Cancha de tenis y SSHH","ut":"UT6","lx":1181,"ly":1297,"d":"M1166.4 1366.0L1114.5 1323.2L1190.7 1230.9L1242.6 1273.8L1166.4 1366.0Z"},{"id":"EX12","n":"Helipunto","ut":"UT6","lx":1489,"ly":1354,"d":"M1470.5 1319.8L1500.0 1316.8L1522.9 1335.9L1526.3 1364.8L1506.7 1388.6L1477.3 1391.4L1454.4 1372.7L1451.3 1343.1L1470.5 1319.8Z"}]};
 const nrm = s => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^EXT/,"EX").replace(/^([A-Z]+)0+(?=\d)/,"$1");
-const ALIAS = {YY:["EX13","EX14"]};      // YY = cerco perimétrico y torreones
+const ALIAS = {YY:["B10","B11","B12","B13"]};      // YY = LosasDeportivasCanchaTenis (B10 a B13)
 const MAPIDS = new Set(MAPA.b.map(b => b.id));
 const lab = id => id.replace(/(\d)([AB])$/, (_,d,l) => d + l.toLowerCase());
 function mapaData(lista){
@@ -369,8 +376,101 @@ function mapaHtml(){
     ${sinK.length ? `<div class="mnote"><b>Bloques del Excel que no tienen ubicación en el plano:</b> ${sinK.map(([k,v]) => `${esc(k)} (${num(v.n)} mod. · ${num(v.inc)} incid.)`).join(", ")}</div>` : ""}`;
 }
 
+// ===== PLANO 3D (extrusión de las huellas del plano) =====
+// Pisos por bloque. Sin dato: bloques nuevos = 1 piso, existentes (EX/OEG) = planos.
+const FLOORS = {B1:3, B2:5, B3:3, B4:4, B5A:5, B5B:5, B17:1, B18:1, B19:1, B23:1, B24:2, B25:1, B26:1, B27:1};
+const FH = 17;   // altura de un piso (unidades del plano)
+const pisos = id => id in FLOORS ? FLOORS[id] : (/^(EX|OEG)/.test(id) ? 0 : 1);
+function pathPts(d){
+  const t = d.match(/[MLHVCZ]|-?\d+\.?\d*/g) || [], out = []; let cur = null, x = 0, y = 0, i = 0;
+  const nm = () => parseFloat(t[i++]);
+  while(i < t.length){ const c = t[i++];
+    if(c==="M"){ x = nm(); y = nm(); cur = [[x,y]]; out.push(cur); }
+    else if(c==="L"){ x = nm(); y = nm(); cur.push([x,y]); }
+    else if(c==="H"){ x = nm(); cur.push([x,y]); }
+    else if(c==="V"){ y = nm(); cur.push([x,y]); }
+    else if(c==="C"){ const a = [x,y,nm(),nm(),nm(),nm(),nm(),nm()];
+      for(let k=1;k<=6;k++){ const u = k/6, v = 1-u; cur.push([v*v*v*a[0]+3*v*v*u*a[2]+3*v*u*u*a[4]+u*u*u*a[6], v*v*v*a[1]+3*v*v*u*a[3]+3*v*u*u*a[5]+u*u*u*a[7]]); } x = a[6]; y = a[7]; }
+  }
+  return out;
+}
+let G3 = null;
+function geo3(){
+  if(G3) return G3;
+  const items = MAPA.b.map(b => {
+    const polys = b.c ? b.c.map(([x,y]) => Array.from({length:14}, (_,k) => [x+13*Math.cos(k/14*6.2832), y+13*Math.sin(k/14*6.2832)])) : pathPts(b.d);
+    const f = polys[0]; return {b, polys, mx: f.reduce((s,p) => s+p[0],0)/f.length, my: f.reduce((s,p) => s+p[1],0)/f.length};
+  });
+  const bd = pathPts(MAPA.bd), [vx,vy,vw,vh] = MAPA.vb, cx = vx+vw/2, cy = vy+vh/2;
+  let R = 0; items.forEach(i => i.polys.forEach(p => p.forEach(([x,y]) => R = Math.max(R, Math.hypot(x-cx,y-cy))))); bd.forEach(p => p.forEach(([x,y]) => R = Math.max(R, Math.hypot(x-cx,y-cy))));
+  return G3 = {items, bd, ex: MAPA.ex.map(pathPts), cx, cy, R, H: Math.max(0,...MAPA.b.map(b => pisos(b.id)))*FH};
+}
+const shd = (hex,f) => "#" + [1,3,5].map(i => Math.min(255,Math.round(parseInt(hex.substr(i,2),16)*f)).toString(16).padStart(2,"0")).join("");
+function g3dBuild(){
+  const g = geo3(), {m} = mapaData(), sel = F.bl ? (ALIAS[nrm(F.bl)] || [nrm(F.bl)]) : [];
+  const th = V.yaw*Math.PI/180, ph = V.pit*Math.PI/180, cs = Math.cos(th), sn = Math.sin(th), sp = Math.sin(ph), cp = Math.cos(ph);
+  const P = (x,y,z) => { const dx = x-g.cx, dy = y-g.cy, d = dx*sn+dy*cs; return [dx*cs-dy*sn, d*sp-z*cp, d]; };
+  const pp = (pts,z) => pts.map(([x,y]) => { const q = P(x,y,z); return q[0].toFixed(1)+","+q[1].toFixed(1); }).join(" ");
+  const dpath = (polys,z) => polys.map(p => "M" + pp(p,z).replace(/ /g,"L") + "Z").join("");
+  const col = id => !m[id] ? "#cbd5e1" : m[id].inc > 0 ? "#ef4444" : "#22c55e";
+  let out = `<path d="${dpath(g.bd,0)}" style="fill:#f1f5f9;stroke:#cbd5e1;stroke-width:1.5"/>` + g.ex.map(p => `<path class="mex" d="${dpath(p,0)}" data-tip="Área existente"/>`).join("");
+  const items = g.items.map(it => ({...it, dep: P(it.mx,it.my,0)[2]}));
+  items.sort((a,b) => (a.b.perim?-1e9:a.dep) - (b.b.perim?-1e9:b.dep));
+  const lbl = [];
+  items.forEach(({b,polys}) => {
+    const id = b.id, c = col(id), n = pisos(id), h = n*FH, o = m[id], on = sel.includes(id);
+    const tip = (() => { const t = `<b>${esc(lab(id))} · ${esc(b.n)}</b>${n ? `<br>${n} piso${n===1?"":"s"}` : ""}`;
+      return o ? `${t}<br>${[...o.uts].sort().join(", ")} · ${num(o.n)} modelo${o.n===1?"":"s"}<br><b style="color:${o.inc?"#fca5a5":"#86efac"}">${num(o.inc)} incidencias</b>${o.pen?` · ${o.pen} pendiente${o.pen===1?"":"s"}`:""}` : `${t}<br>${b.ut} · sin modelos con los filtros actuales`; })();
+    const at = `class="b3${on?" on":""}" ${o ? `data-k="bl" data-v="${esc([...o.codes][0])}"` : ""} data-tip="${esc(tip)}"`;
+    let sh = "";
+    if(b.perim){
+      const p = polys[0];
+      for(let i=0;i<p.length-1;i++){ const a = p[i], q = p[i+1]; sh += `<path d="M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],9).replace(/ /g,"L")}Z" style="fill:${shd(c,.85)};stroke:none"/>`; }
+      sh += `<path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:${c};stroke-width:3"/><path d="M${pp(p,9).replace(/ /g,"L")}" style="fill:none;stroke:${shd(c,.7)};stroke-width:2"/><path d="M${pp(p,0).replace(/ /g,"L")}" style="fill:none;stroke:transparent;stroke-width:30"/>`;
+      out += `<g ${at.replace('class="b3','class="b3 perim')}>${sh}</g>`; return;
+    }
+    polys.forEach(p => {
+      if(h > 0){
+        let S = 0; for(let i=0;i<p.length;i++){ const a = p[i], q = p[(i+1)%p.length]; S += a[0]*q[1]-q[0]*a[1]; }
+        const faces = [];
+        for(let i=0;i<p.length;i++){
+          const a = p[i], q = p[(i+1)%p.length], dx = q[0]-a[0], dy = q[1]-a[1], L = Math.hypot(dx,dy); if(L<.01) continue;
+          let nx = dy/L, ny = -dx/L; if(S<0){ nx = -nx; ny = -ny; }
+          if(nx*sn+ny*cs <= 0) continue;
+          const f = .62+.38*Math.max(0,-nx*.55-ny*.8);
+          let d = `M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],h).replace(/ /g,"L")}Z`, ln = "";
+          for(let k=1;k<n;k++) ln += `M${pp([a,q],k*FH).replace(/ /g,"L")}`;
+          faces.push({dep: P((a[0]+q[0])/2,(a[1]+q[1])/2,0)[2], h: `<path d="${d}" style="fill:${shd(c,f)}"/>` + (ln ? `<path d="${ln}" style="fill:none;stroke:rgba(15,23,42,.3);stroke-width:1"/>` : "")});
+        }
+        faces.sort((x,y) => x.dep-y.dep); sh += faces.map(f => f.h).join("");
+        sh += `<path d="${dpath([p],h)}" style="fill:${shd(c,1.12)}"/>`;
+      } else sh += `<path d="${dpath([p],0)}" style="fill:${c}"/>`;
+    });
+    out += `<g ${at}>${sh}</g>`;
+    const q = P(b.lx,b.ly,h); lbl.push(`<text class="mlb" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(lab(id))}</text>`);
+  });
+  const R = g.R, y0 = -(R*sp*.8 + g.H*cp) - 30, y1 = R*sp*.8 + 30;
+  return {vb: [-R, y0, 2*R, y1-y0].map(v => v.toFixed(0)).join(" "), inner: out + lbl.join(""), sel, m};
+}
+function m3Refresh(){ const s = $("m3"); if(!s) return; const b = g3dBuild(); s.setAttribute("viewBox", b.vb); s.innerHTML = b.inner; }
+function mapa3Html(){
+  const b = g3dBuild(), cnt = {r:0,g:0};
+  MAPA.b.forEach(x => { const o = b.m[x.id]; if(o) cnt[o.inc>0?"r":"g"]++; });
+  return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span>
+    <span class="m3c"><button data-a3="yaw,-25" title="Girar a la izquierda">↺</button><button data-a3="yaw,25" title="Girar a la derecha">↻</button><button data-a3="pit,-8" title="Más cenital">⤒</button><button data-a3="pit,8" title="Más horizontal">⤓</button><button data-a3="reset">Restablecer</button></span></div>
+    <div class="mapw m3w"><svg id="m3" class="mapsvg m3${b.sel.length?" has-sel":""}" viewBox="${b.vb}" xmlns="http://www.w3.org/2000/svg">${b.inner}</svg></div>`;
+}
+const D3 = {on:false,x:0,y:0,moved:false};
+document.addEventListener("pointerdown", e => { if(e.button || !e.target.closest(".m3w")) return; D3.on = true; D3.x = e.clientX; D3.y = e.clientY; D3.moved = false; });
+window.addEventListener("pointermove", e => { if(!D3.on) return; const dx = e.clientX-D3.x, dy = e.clientY-D3.y; if(!D3.moved && Math.hypot(dx,dy) < 5) return;
+  D3.moved = true; D3.x = e.clientX; D3.y = e.clientY; V.yaw = (V.yaw + dx*.5 + 360) % 360; V.pit = Math.max(20, Math.min(85, V.pit + dy*.3)); m3Refresh(); });
+window.addEventListener("pointerup", () => { D3.on = false; setTimeout(() => D3.moved = false, 60); });
+document.addEventListener("click", e => { if(D3.moved){ e.stopPropagation(); e.preventDefault(); D3.moved = false; } }, true);
+document.addEventListener("click", e => { const a = e.target.closest("[data-a3]"); if(!a) return; const [k,v] = a.dataset.a3.split(",");
+  if(k==="reset"){ V.yaw = 30; V.pit = 52; } else if(k==="yaw") V.yaw = (V.yaw + +v + 360) % 360; else V.pit = Math.max(20, Math.min(85, V.pit + +v)); m3Refresh(); });
+
 // ===== VISUALIZACIONES =====
-const V = {tab:"plano", by:"esp", met:"inc"};
+const V = {tab:"plano", by:"esp", met:"inc", yaw:30, pit:52};
 const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
 const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
 const unit = () => V.met==="inc" ? "incidencias" : "modelos";
@@ -382,12 +482,12 @@ function groups(){
   return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 function bars(){
-  seg("sTab",[["plano","🗺 Plano"],["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
+  seg("sTab",[["plano","🗺 Plano"],["p3d","🧊 Plano 3D"],["heat","▦ Mapa de calor"],["bar","▤ Barras"],["donut","◔ Dona"],["top","★ Top 10"]],"tab");
   seg("sBy",[["esp","Especialidad"],["ut","UT"],["bl","Bloque"]],"by");
   seg("sMet",[["inc","Incidencias"],["mod","N.º modelos"]],"met");
   $("sBy").style.display = (V.tab==="bar"||V.tab==="donut") ? "" : "none";
-  $("sMet").style.display = (V.tab==="top"||V.tab==="plano") ? "none" : "";
-  const notes = {plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
+  $("sMet").style.display = (V.tab==="top"||V.tab==="plano"||V.tab==="p3d") ? "none" : "";
+  const notes = {p3d:"Arrastra para girar e inclinar. La altura sale de los pisos de cada bloque (tabla FLOORS en el código). Clic en un bloque para filtrar la tabla.",plano:"Rojo: el bloque tiene incidencias · Verde: sin incidencias. Respeta los filtros activos; haz clic en un bloque para filtrar la tabla.",
     bar:"Haz clic en una barra para filtrar. Pasa el cursor para ver el detalle.",
     donut:"Haz clic en una porción o en la leyenda para filtrar.",
     heat:"Cada celda cruza UT × Especialidad. Haz clic para filtrar ambas a la vez.",
@@ -416,6 +516,7 @@ function bars(){
         return v ? `<td class="c${on?" on":""}" data-heat="${esc(u)}|${esc(e)}" style="background:rgba(26,82,147,${a.toFixed(2)});color:${a>.5?"#fff":"#1a4175"}" data-tip="<b>${esc(u)} · ${esc(e)}</b><br>${num(v)} ${unit()}">${num(v)}</td>` : '<td class="c z">–</td>'; }).join("")+"</tr>").join("")+"</table></div>";
   }
   if(V.tab==="plano") h = mapaHtml();
+  if(V.tab==="p3d") h = mapa3Html();
   if(V.tab==="top"){
     const t = [...cur].sort((a,b) => b.inc-a.inc).filter(r => r.inc>0).slice(0,10), mx = Math.max(1, t[0]?.inc||1);
     h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Abrir documento" style="color:var(--pri)"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:""}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
