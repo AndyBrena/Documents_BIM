@@ -191,15 +191,29 @@ function cargarDatos(res, nombre){
 
 // ===== ORIGEN: GITHUB (misma carpeta) =====
 function fechaDeNombre(n){ const m = n.match(/(\d{1,2})[_\-.](\d{1,2})[_\-.](\d{4})/); return m ? +(m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0")) : 0; }
+const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SETIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+const existe = async n => { try{ const r = await fetch(encodeURIComponent(n), {method:"HEAD", cache:"no-store"}); return r.ok; }catch(e){ return false; } };
 async function nombreExcel(){
   if(NPI_ARCHIVO) return NPI_ARCHIVO;
+  // 1) listado de la carpeta vía API de GitHub
   try{
     const host = location.hostname, repo = location.pathname.split("/")[1];
-    if(!/\.github\.io$/i.test(host) || !repo) throw 0;
-    const r = await fetch(`https://api.github.com/repos/${host.split(".")[0]}/${repo}/contents/`);
-    const lista = (await r.json()).filter(f => f.type === "file" && /^npi.*\.xlsx$/i.test(f.name)).map(f => f.name);
-    if(lista.length) return lista.sort((a,b) => fechaDeNombre(b) - fechaDeNombre(a) || b.localeCompare(a))[0];
+    if(/\.github\.io$/i.test(host) && repo){
+      const r = await fetch(`https://api.github.com/repos/${host.split(".")[0]}/${repo}/contents/`);
+      const lista = (await r.json()).filter(f => f.type === "file" && /^npi.*\.xlsx$/i.test(f.name)).map(f => f.name);
+      if(lista.length) return lista.sort((a,b) => fechaDeNombre(b) - fechaDeNombre(a) || b.localeCompare(a))[0];
+    }
   }catch(e){}
+  // 2) sin API: se prueba NPI_MES_dd.mm.aaaa.xlsx desde hoy hacia atrás (90 días)
+  const cand = [], hoy = new Date(), p2 = n => String(n).padStart(2,"0");
+  for(let i = 0; i < 90; i++){
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i), m = d.getMonth();
+    (m === 8 ? ["SETIEMBRE","SEPTIEMBRE"] : [MESES[m]]).forEach(mes => cand.push(`NPI_${mes}_${p2(d.getDate())}.${p2(m+1)}.${d.getFullYear()}.xlsx`));
+  }
+  for(let i = 0; i < cand.length; i += 20){
+    const lote = cand.slice(i, i + 20), ok = await Promise.all(lote.map(existe)), k = ok.indexOf(true);
+    if(k >= 0) return lote[k];
+  }
   return "NPI.xlsx";
 }
 function aviso(html, info){ const m = $("msg"); m.className = "msg" + (info ? " info" : ""); m.style.display = html ? "block" : "none"; m.innerHTML = html || ""; }
