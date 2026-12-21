@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>NPI | SupervisionWeb</title>
+<link rel="icon" type="image/webp" href="cesel_logotipo.webp">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+:root{--bg:#f4f8f9;--card:#fff;--tx:#2b3a4a;--mut:#64748b;--bd:#e2e8f0;--pri:#1a5293;--pri2:#123c6d;--ok:#15803d;--okbg:#dcfce7;--pen:#b45309;--penbg:#fef3c7}
+body{background:var(--bg);color:var(--tx);min-height:100vh;padding:2rem}
+.wrap{max-width:1500px;margin:auto}
+.header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.brand{display:flex;align-items:center;gap:1.2rem}
+.brand img{height:46px;padding-right:1.2rem;border-right:2px solid #cbd5e1;object-fit:contain}
+.brand h1{font-size:1.6rem;color:#1a4175;letter-spacing:-.5px}
+.brand p{color:var(--mut);font-size:.92rem}
+.acts{display:flex;gap:.6rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5rem;background:#e2e8f0;color:#334155;border:none;padding:.5rem .9rem;border-radius:6px;font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:none;transition:.2s}
+.btn:hover{background:#cbd5e1}
+.msg{display:none;background:#fff7ed;border-left:4px solid #f59e0b;color:#7c2d12;padding:.8rem 1rem;border-radius:0 8px 8px 0;font-size:.88rem;margin-bottom:1rem;line-height:1.5}
+.msg.info{display:block;background:#eef4fb;border-color:var(--pri);color:#1e3a5f}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.2rem}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.kpi b{display:block;font-size:1.8rem;color:#1a4175}
+.kpi span{font-size:.82rem;color:var(--mut)}
+.kpi.ok b{color:var(--ok)}.kpi.pen b{color:var(--pen)}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:1.2rem;align-items:start}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1.1rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
+.side{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+.search{position:relative;margin-bottom:.6rem}
+.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.search input{width:100%;padding:.65rem .75rem .65rem 2.2rem;border:1px solid var(--bd);border-radius:6px;background:#f8fafc;font-size:.9rem;outline:none}
+.search input:focus{border-color:var(--pri)}
+.lbl{font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:.9rem 0 .35rem}
+.opts{display:flex;flex-wrap:wrap;gap:.35rem}
+.opt{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:.25rem .7rem;font-size:.8rem;cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri)}
+.opt.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.7rem}
+.rh b{font-size:1.05rem;color:#2c4b6e}
+.tw{overflow:auto;border:1px solid var(--bd);border-radius:10px;background:#fff;max-height:calc(100vh - 14rem)}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th{position:sticky;top:0;z-index:2;background:#eef3f8;color:#334155;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;padding:.65rem .7rem;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:.55rem .7rem;border-bottom:1px solid #eef2f6;vertical-align:top}
+tr:hover td{background:#f8fbfe}
+td.nw{white-space:nowrap}
+td.wd{min-width:260px}
+td.tag b{display:inline-block;background:#e6efff;color:var(--pri);border-radius:5px;padding:.1rem .5rem;font-weight:700}
+.pls{display:flex;flex-wrap:wrap;gap:.3rem}
+.pl{display:inline-flex;align-items:center;gap:.35rem;border-radius:6px;padding:.2rem .55rem;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap}
+a.pl{background:var(--pri);color:#fff}a.pl:hover{background:var(--pri2)}
+a.pl i{font-size:.68rem;opacity:.85}
+span.pl{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:2.5rem 1rem}
+@media(max-width:900px){body{padding:1rem}.layout{grid-template-columns:1fr}.side{position:static;max-height:none}.tw{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <img src="cesel_logotipo.webp" alt="CESEL Ingenieros">
+      <div>
+        <h1>NPI · Notificación de Pruebas o Inspección</h1>
+        <p id="sub">EOPNP - SUPERVISIÓN · Cargando…</p>
+      </div>
+    </div>
+    <div class="acts">
+      <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
+      <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
+      <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
+    </div>
+  </header>
+
+  <div class="msg" id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="layout">
+    <aside class="card side">
+      <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" placeholder="Buscar en el NPI..."></div>
+      <div id="filtros"></div>
+      <button class="btn" id="clear" style="width:100%;justify-content:center;margin-top:1rem"><i class="fa-solid fa-xmark"></i> Limpiar filtros</button>
+    </aside>
+    <main>
+      <div class="rh"><b id="count"></b></div>
+      <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ===== ORIGEN DEL EXCEL =====
+// Déjalo vacío para que la página use automáticamente el archivo NPI*.xlsx más reciente de la carpeta de GitHub.
+// Si prefieres fijarlo, escribe el nombre exacto, por ejemplo: "NPI.xlsx"
+const NPI_ARCHIVO = "";
+
+let META = {}, COLS = [], rows = [];
+let F = {esp:"", bl:"", enc:"", piso:"", link:""};
+const FILTROS = [["esp","Especialidad","ESPECIALIDAD",true], ["bl","Bloque","BLOQUE",false], ["enc","Encargado","ENCARGADOC",false], ["piso","Piso","PISO",true]];
+
+// ===== LECTURA DEL EXCEL =====
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+function fmt(c){
+  if(!c) return "";
+  if(c.t === "n" && c.z && XLSX.SSF.is_date(c.z)){
+    const v = c.v;
+    if(v < 1) return XLSX.SSF.format("h:mm AM/PM", v);
+    return XLSX.SSF.format("dd/mm/yyyy", v) + (v % 1 ? " " + XLSX.SSF.format("h:mm AM/PM", v) : "");
+  }
+  return String(c.w ?? c.v ?? "").trim();
+}
+const dividir = (t, sep) => String(t || "").split(sep).map(x => x.trim()).filter(Boolean);
+
+function analizarHoja(ws){
+  if(!ws || !ws["!ref"]) return null;
+  const rg = XLSX.utils.decode_range(ws["!ref"]), A = XLSX.utils.encode_cell;
+  let h = -1;
+  for(let r = rg.s.r; r <= Math.min(rg.e.r, rg.s.r + 25) && h < 0; r++)
+    for(let c = rg.s.c; c <= rg.e.c; c++) if(norm(fmt(ws[A({r,c})])) === "PLANOAPROBADO"){ h = r; break; }
+  if(h < 0) return null;
+
+  // datos del encabezado (N° de NPI, fecha, código)
+  const meta = {};
+  for(let r = rg.s.r; r < h; r++) for(let c = rg.s.c; c <= rg.e.c; c++){
+    const k = norm(fmt(ws[A({r,c})])), key = {NPI:"npi", FECHA:"fecha", CODIGO:"codigo"}[k];
+    if(!key || meta[key]) continue;
+    for(let c2 = c + 1; c2 <= rg.e.c; c2++){ const v = fmt(ws[A({r,c:c2})]); if(v){ meta[key] = v; break; } }
+  }
+
+  // columnas: se respetan las ocultas del Excel; LINK se usa para los planos
+  const cols = []; let linkC = -1, planoC = -1;
+  for(let c = rg.s.c; c <= rg.e.c; c++){
+    const name = fmt(ws[A({r:h,c})]); if(!name) continue;
+    const key = norm(name), hid = !!(ws["!cols"] && ws["!cols"][c] && ws["!cols"][c].hidden);
+    if(key === "LINK"){ linkC = c; continue; }
+    if(key === "PLANOAPROBADO") planoC = c;
+    if(!hid) cols.push({c, name, key});
+  }
+  if(linkC < 0) linkC = 15;     // columna P por defecto
+
+  const out = [];
+  for(let r = h + 1; r <= rg.e.r; r++){
+    const cells = cols.map(k => fmt(ws[A({r,c:k.c})]));
+    const L = ws[A({r,c:linkC})], urls = [];
+    if(L && L.l && L.l.Target) urls.push(L.l.Target);
+    ((L ? fmt(L) : "").match(/https?:\/\/[^\s|;,<>"]+/g) || []).forEach(u => urls.push(u));
+    const lk = [...new Set(urls.filter(u => /^https?:\/\//i.test(u)))];
+    if(!cells.some(Boolean) && !lk.length) continue;
+    const pl = dividir(fmt(ws[A({r,c:planoC})]), /\s*\/\s*|\n/);
+    out.push({cells, planos:pl, urls:lk});
+  }
+  return {meta, cols, rows: out};
+}
+
+function leer(data){
+  const info = XLSX.read(data, {type:"array", bookSheets:true});
+  const oc = (info.Workbook && info.Workbook.Sheets) || [];
+  const todas = info.SheetNames, vis = todas.filter((n,i) => !(oc[i] && oc[i].Hidden));
+  // primero las hojas visibles (de la última a la primera); si no sirven, el resto
+  const orden = [...vis.slice().reverse(), ...todas.filter(n => !vis.includes(n)).reverse()];
+  for(let i = 0; i < orden.length; i += (i < vis.length ? vis.length : 1)){
+    const lote = i < vis.length ? orden.slice(0, vis.length) : [orden[i]];
+    const wb = XLSX.read(data, {type:"array", sheets:lote, cellStyles:true});
+    for(const n of lote){ const res = analizarHoja(wb.Sheets[n]); if(res){ res.hoja = n; return res; } }
+  }
+  throw new Error("No encontré una hoja con la columna “PLANO APROBADO”.");
+}
+
+function cargarDatos(res){
+  META = res.meta; COLS = res.cols;
+  rows = res.rows.map(r => {
+    const o = {...r, f:{}};
+    FILTROS.forEach(([k,,hk,multi]) => { const i = COLS.findIndex(c => c.key === hk); o.f[k] = i < 0 ? [] : (multi ? dividir(r.cells[i], /\s*,\s*/) : dividir(r.cells[i], /\n/)); });
+    o.txt = (r.cells.join(" ") + " " + r.planos.join(" ")).toLowerCase();
+    return o;
+  });
+  F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = "";
+  $("sub").textContent = "EOPNP - SUPERVISIÓN · Hoja " + res.hoja + (META.codigo ? " · " + META.codigo : "");
+  construirFiltros(); $("thead").innerHTML = "<tr>" + COLS.map(c => `<th>${esc(c.name)}</th>`).join("") + "</tr>"; actualizar();
+}
+
+// ===== ORIGEN: GITHUB (misma carpeta) =====
+function fechaDeNombre(n){ const m = n.match(/(\d{1,2})[_\-.](\d{1,2})[_\-.](\d{4})/); return m ? +(m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0")) : 0; }
+async function nombreExcel(){
+  if(NPI_ARCHIVO) return NPI_ARCHIVO;
+  try{
+    const host = location.hostname, repo = location.pathname.split("/")[1];
+    if(!/\.github\.io$/i.test(host) || !repo) throw 0;
+    const r = await fetch(`https://api.github.com/repos/${host.split(".")[0]}/${repo}/contents/`);
+    const lista = (await r.json()).filter(f => f.type === "file" && /^npi.*\.xlsx$/i.test(f.name)).map(f => f.name);
+    if(lista.length) return lista.sort((a,b) => fechaDeNombre(b) - fechaDeNombre(a) || b.localeCompare(a))[0];
+  }catch(e){}
+  return "NPI.xlsx";
+}
+function aviso(html, info){ const m = $("msg"); m.className = "msg" + (info ? " info" : ""); m.style.display = html ? "block" : "none"; m.innerHTML = html || ""; }
+async function cargarRemoto(){
+  let nombre = "";
+  try{
+    nombre = await nombreExcel();
+    aviso(`<i class="fa-solid fa-spinner fa-spin"></i> Cargando <b>${esc(nombre)}</b>… (si el archivo es grande puede tardar unos segundos)`, true);
+    const r = await fetch(encodeURIComponent(nombre) + "?v=" + Date.now());
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    cargarDatos(leer(await r.arrayBuffer())); aviso("");
+  }catch(e){
+    console.warn(e);
+    aviso(`<b>No pude cargar el NPI automáticamente${nombre ? " (“" + esc(nombre) + "”)" : ""}.</b> ${esc(e.message || "")}<br>Sube el Excel a la misma carpeta de GitHub como <b>NPI.xlsx</b> (o con un nombre que empiece por <b>NPI</b>) y usa GitHub Pages. Mientras tanto, usa <b>“Cargar otro Excel”</b>.`);
+    $("sub").textContent = "EOPNP - SUPERVISIÓN · Sin datos";
+  }
+}
+$("manual").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+  r.onload = ev => { try{ cargarDatos(leer(new Uint8Array(ev.target.result))); aviso(""); }catch(err){ aviso("<b>No se pudo leer el archivo.</b> " + esc(err.message)); } };
+  r.readAsArrayBuffer(f); e.target.value = ""; };
+
+// ===== FILTROS =====
+function construirFiltros(){
+  const chips = (k, vals) => `<div class="opts">${vals.map(v => `<button class="opt" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>`;
+  let h = "";
+  FILTROS.forEach(([k,lb]) => { const vals = [...new Set(rows.flatMap(r => r.f[k]))].sort((a,b) => a.localeCompare(b,"es",{numeric:true})); if(vals.length) h += `<div class="lbl">${lb}</div>` + chips(k, vals); });
+  h += `<div class="lbl">Link de planos</div>` + chips("link", ["Con link","Sin link"]);
+  $("filtros").innerHTML = h;
+}
+document.addEventListener("click", e => { const o = e.target.closest(".opt[data-k]"); if(!o) return; const k = o.dataset.k; F[k] = F[k] === o.dataset.v ? "" : o.dataset.v; actualizar(); });
+$("q").oninput = () => actualizar();
+$("clear").onclick = () => { F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = ""; actualizar(); };
+
+// ===== RENDER =====
+const tieneLink = r => r.urls.length > 0;
+function filtrar(){
+  const q = $("q").value.trim().toLowerCase();
+  return rows.filter(r => FILTROS.every(([k]) => !F[k] || r.f[k].includes(F[k])) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)));
+}
+function chipsPlanos(r){
+  const u = r.urls, p = r.planos;
+  if(!p.length) return u.length ? u.map((x,i) => `<a class="pl" href="${esc(x)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver planos${u.length > 1 ? " " + (i+1) : ""}</a>`).join("") : "";
+  const items = p.map((n,i) => { const x = u.length === 1 ? u[0] : u[i];
+    return x ? `<a class="pl" href="${esc(x)}" target="_blank" rel="noopener" title="Abrir plano ${esc(n)}"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(n)}</a>` : `<span class="pl" title="Sin link en la columna LINK">${esc(n)}</span>`; });
+  if(u.length > p.length) u.slice(p.length).forEach((x,i) => items.push(`<a class="pl" href="${esc(x)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Link ${p.length + i + 1}</a>`));
+  return items.join("");
+}
+function actualizar(){
+  const cur = filtrar();
+  const planos = new Set(rows.flatMap(r => r.planos)), sinLink = rows.filter(r => r.planos.length && !tieneLink(r)).length;
+  $("kpis").innerHTML = [
+    [META.npi || "—", "N° de NPI", ""], [META.fecha || "—", "fecha", ""], [rows.length, "ítems notificados", ""],
+    [planos.size, "planos aprobados distintos", ""], [rows.length - sinLink, "ítems con link", "ok"], [sinLink, "ítems sin link", sinLink ? "pen" : "ok"]
+  ].map(k => `<div class="kpi ${k[2]}"><b>${esc(k[0])}</b><span>${k[1]}</span></div>`).join("");
+  $("count").textContent = `${cur.length} de ${rows.length} ítems`;
+  document.querySelectorAll(".opt[data-k]").forEach(b => b.classList.toggle("on", F[b.dataset.k] === b.dataset.v));
+  const celda = (r, k, i) => {
+    if(k.key === "PLANOAPROBADO") return `<td><div class="pls">${chipsPlanos(r)}</div></td>`;
+    const v = r.cells[i];
+    if(k.key === "BLOQUE") return `<td class="tag nw">${v ? `<b>${esc(v)}</b>` : ""}</td>`;
+    return `<td class="${["DESCRIPCION","ELEMENTO"].includes(k.key) ? "wd" : "nw"}">${esc(v)}</td>`;
+  };
+  $("tbody").innerHTML = cur.length ? cur.map(r => "<tr>" + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>").join("")
+    : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
+}
+
+cargarRemoto();
+</script>
+</body>
+</html>
