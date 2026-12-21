@@ -24,11 +24,12 @@ body{background:var(--bg);color:var(--tx);min-height:100vh;padding:2rem}
 .btn:hover{background:#cbd5e1}
 .msg{display:none;background:#fff7ed;border-left:4px solid #f59e0b;color:#7c2d12;padding:.8rem 1rem;border-radius:0 8px 8px 0;font-size:.88rem;margin-bottom:1rem;line-height:1.5}
 .msg.info{display:block;background:#eef4fb;border-color:var(--pri);color:#1e3a5f}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.2rem}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.kpi b{display:block;font-size:1.8rem;color:#1a4175}
-.kpi span{font-size:.82rem;color:var(--mut)}
-.kpi.ok b{color:var(--ok)}.kpi.pen b{color:var(--pen)}
+.kpis{margin-bottom:1.2rem}
+.hero{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:linear-gradient(135deg,#1a5293,#123c6d);color:#fff;border-radius:10px;padding:1rem 1.4rem;box-shadow:0 4px 15px rgba(26,82,147,.25)}
+.hero span{font-size:.85rem;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
+.hero b{font-size:2rem;line-height:1}
+.hero i{width:2px;align-self:stretch;background:rgba(255,255,255,.35)}
+.hero strong{font-size:1.35rem;letter-spacing:.01em}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1.1rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
 .bar{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;padding:.8rem 1rem}
 .search{position:relative;flex:1 1 220px;min-width:180px}
@@ -56,7 +57,7 @@ a.pl i{font-size:.68rem;opacity:.85}
 span.pl{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:600}
 .empty{text-align:center;color:var(--mut);padding:2.5rem 1rem}
 @media(max-width:900px){body{padding:1rem}.tw{max-height:none}.brand h1{font-size:1.25rem}}
-@media(max-width:560px){.brand img{height:36px;padding-right:.8rem}.sels select{flex-basis:calc(50% - .3rem)}.bar .btn{width:100%;justify-content:center}.kpi b{font-size:1.4rem}}
+@media(max-width:560px){.brand img{height:36px;padding-right:.8rem}.sels select{flex-basis:calc(50% - .3rem)}.bar .btn{width:100%;justify-content:center}.hero b{font-size:1.6rem}.hero strong{font-size:1.1rem}}
 </style>
 </head>
 <body>
@@ -260,11 +261,7 @@ function chipsPlanos(r){
 }
 function actualizar(){
   const cur = filtrar();
-  const planos = new Set(rows.flatMap(r => r.planos)), sinLink = rows.filter(r => r.planos.length && !tieneLink(r)).length;
-  $("kpis").innerHTML = [
-    [META.npi || "—", "N° de NPI", ""], [ETQ || META.fecha || "—", "NPI del archivo", ""], [rows.length, "ítems notificados", ""],
-    [planos.size, "planos aprobados distintos", ""], [rows.length - sinLink, "ítems con link", "ok"], [sinLink, "ítems sin link", sinLink ? "pen" : "ok"]
-  ].map(k => `<div class="kpi ${k[2]}"><b>${esc(k[0])}</b><span>${k[1]}</span></div>`).join("");
+    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong></div>`;
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
   document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
   const celda = (r, k, i) => {
