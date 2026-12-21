@@ -268,7 +268,7 @@ function actualizar(){
     if(k.key === "PLANOAPROBADO") return `<td><div class="pls">${chipsPlanos(r)}</div></td>`;
     const v = r.cells[i];
     if(k.key === "BLOQUE") return `<td class="tag nw">${v ? `<b>${esc(v)}</b>` : ""}</td>`;
-    return `<td class="${["DESCRIPCION","ELEMENTO"].includes(k.key) ? "wd" : "nw"}">${esc(v)}</td>`;
+    return `<td class="${k.key === "DESCRIPCION" ? "wd" : "nw"}">${esc(v)}</td>`;
   };
   $("tbody").innerHTML = cur.length ? cur.map(r => "<tr>" + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>").join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
