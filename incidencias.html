@@ -28,6 +28,11 @@ body{background:var(--bg);color:var(--tx);min-height:100vh;padding:2rem}
 .kpi b{display:block;font-size:1.9rem;color:#1a4175}
 .kpi span{font-size:.82rem;color:var(--mut)}
 .kpi.ok b{color:var(--ok)}.kpi.pen b{color:var(--pen)}
+.side .kpis{grid-template-columns:1fr 1fr;gap:.5rem;margin:0 0 1rem}
+.side .kpi{padding:.5rem .7rem;box-shadow:none;background:#f8fafc;border-radius:8px}
+.side .kpi b{font-size:1.3rem;line-height:1.15}
+.side .kpi span{font-size:.72rem}
+.side .kpi:last-child:nth-child(odd){grid-column:1/-1}
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.2rem;align-items:start}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1.1rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
 .side{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
@@ -159,10 +164,9 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
   </header>
 
   <div id="msg"></div>
-  <div class="kpis" id="kpis"></div>
-
   <div class="layout">
     <aside class="card side">
+      <div class="kpis" id="kpis"></div>
       <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="search" placeholder="Buscar modelo..." autocomplete="off"></div>
       <div class="lbl">Estado</div><div class="opts" id="fEst"></div>
       <div class="lbl">Documento</div><div class="opts" id="fDoc"></div>
