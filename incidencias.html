@@ -131,7 +131,7 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .b3[data-k]{cursor:pointer}.b3[data-k]:hover path{stroke:#0f172a;stroke-width:2.5}
 .b3.on path{stroke:#1a4175;stroke-width:3}
 .m3.has-sel .b3:not(.on){opacity:.35}
-.m3c{display:inline-flex;gap:.3rem;margin-left:auto}.m3c button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.15rem .55rem;font-size:.8rem;cursor:pointer;color:#334155}.m3c button:hover{background:#f1f5f9}
+.m3c{display:inline-flex;gap:.3rem;margin-left:auto}.m3c button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.15rem .55rem;font-size:.8rem;cursor:pointer;color:#334155}.m3c button:hover{background:#f1f5f9}.m3c .hora{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;color:#334155}.m3c .hora input{width:90px;accent-color:#f59e0b}.m3c .hora b{min-width:2.6rem}
 .bk.sw path{stroke:none;fill-rule:evenodd}.bk.sw.n path{fill:#d5deec}.bk.sw.g path{fill:#86efac}.bk.sw.r path{fill:#fca5a5}.bk.sw[data-k]:hover path{stroke:#0f172a;stroke-width:1.5}.bk.sw.on path{stroke:#1a4175;stroke-width:2}
 .mex{fill:#eceff3;stroke:#fca5a5;stroke-width:2;stroke-dasharray:7 5}
 .mo{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow:auto}
@@ -390,6 +390,16 @@ function mapaHtml(){
 // ===== PLANO 3D (extrusión de las huellas del plano) =====
 // Pisos por bloque. Sin dato: bloques nuevos = 1 piso, existentes (EX/OEG) = planos.
 const FLOORS = {B1:3, B2:5, B3:3, B4:4, B5A:5, B5B:5, EX13:1, EX14:2, B6:2, B7:2, B8:1, B9:2, B14A:2, B14B:1, B20:1, B21:1, B15:1, B16:1, B22:2, B17:1, B18:1, B19:1, B23:1, B24:2, B25:1, B26:1, B27:1};
+// Sol (Lima, fecha de hoy). Norte = arriba del plano. hora = hora local (UTC-5).
+function sol(hora){
+  const r = Math.PI/180, lat = -12.05*r, lon = -77.04, now = new Date(), dia = Math.floor((now - new Date(now.getFullYear(),0,0))/864e5);
+  const dec = -23.44*r*Math.cos(2*Math.PI/365*(dia+10)), B = 2*Math.PI*(dia-81)/364, eot = 9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  const H = ((hora + (4*(lon+75)+eot)/60) - 12)*15*r;
+  const alt = Math.asin(Math.sin(lat)*Math.sin(dec) + Math.cos(lat)*Math.cos(dec)*Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H)*Math.sin(lat) - Math.tan(dec)*Math.cos(lat));   // desde el sur, hacia el oeste
+  return {alt, hx:-Math.sin(az), hy:Math.cos(az), c:Math.cos(alt), s:Math.sin(alt)};          // (hx,hy) = hacia el sol en el plano (x = este, y = sur)
+}
+const fmtH = h => String(Math.floor(h)).padStart(2,"0") + ":" + String(Math.round((h%1)*60)).padStart(2,"0");
 const FH = 17;   // altura de un piso (unidades del plano)
 const pisos = id => id in FLOORS ? FLOORS[id] : (/^(EX|OEG)/.test(id) ? 0 : 1);
 // Bloques con extrusión parcial: franja de e=[A,B] hacia adentro (profundidad w) se levanta; el resto queda plano. fence = tramos con cerco.
@@ -434,7 +444,7 @@ function geo3(){
 }
 const shd = (hex,f) => "#" + [1,3,5].map(i => Math.min(255,Math.round(parseInt(hex.substr(i,2),16)*f)).toString(16).padStart(2,"0")).join("");
 function g3dBuild(){
-  const g = geo3(), {m} = mapaData(), sel = selIds();
+  const g = geo3(), {m} = mapaData(), sel = selIds(), SUN = sol(V.hora);
   const th = V.yaw*Math.PI/180, ph = V.pit*Math.PI/180, cs = Math.cos(th), sn = Math.sin(th), sp = Math.sin(ph), cp = Math.cos(ph);
   const P = (x,y,z) => { const dx = x-g.cx, dy = y-g.cy, d = dx*sn+dy*cs; return [dx*cs-dy*sn, d*sp-z*cp, d]; };
   const pp = (pts,z) => pts.map(([x,y]) => { const q = P(x,y,z); return q[0].toFixed(1)+","+q[1].toFixed(1); }).join(" ");
@@ -446,7 +456,7 @@ function g3dBuild(){
     out += `<g class="b3${on?" on":""}" ${so ? `data-k="bl" data-v="${esc([...so.codes][0])}"` : ""} data-tip="${esc(tip)}"><path d="${dpath(g.sw,0)}" fill-rule="evenodd" style="fill:${c};stroke:${on?"#1a4175":"none"};stroke-width:2"/></g>`; }
   const items = g.items.map(it => ({...it, dep: P(it.mx,it.my,0)[2]}));
   items.sort((a,b) => (a.b.perim?-1e9:a.dep) - (b.b.perim?-1e9:b.dep));
-  const lbl = [];
+  const lbl = []; let sombra = ""; const baseLen = out.length;
   items.forEach(({b,polys}) => {
     const id = b.id, c = col(id), n = pisos(id), h = n*FH, o = m[id], on = sel.includes(id);
     const tip = (() => { const t = `<b>${esc(lab(id))} · ${esc(b.n)}</b>${n ? `<br>${n} piso${n===1?"":"s"}` : ""}`;
@@ -463,24 +473,30 @@ function g3dBuild(){
     lst.forEach(([p,h,n]) => {
       if(h > 0){
         let S = 0; for(let i=0;i<p.length;i++){ const a = p[i], q = p[(i+1)%p.length]; S += a[0]*q[1]-q[0]*a[1]; }
+        if(SUN.alt > .03){ const Ls = h/Math.max(.18,Math.tan(SUN.alt)), sx = -SUN.hx*Ls, sy = -SUN.hy*Ls;
+          for(let i=0;i<p.length;i++){ const a = p[i], q = p[(i+1)%p.length], dx = q[0]-a[0], dy = q[1]-a[1], L = Math.hypot(dx,dy); if(L<.01) continue;
+            let nx = dy/L, ny = -dx/L; if(S<0){ nx = -nx; ny = -ny; }
+            if(nx*SUN.hx+ny*SUN.hy < 0) sombra += `<path d="${dpath([[a,q,[q[0]+sx,q[1]+sy],[a[0]+sx,a[1]+sy]]],0)}"/>`; }
+          sombra += `<path d="${dpath([p.map(([x,y]) => [x+sx,y+sy])],0)}"/>`; }
         const faces = [];
         for(let i=0;i<p.length;i++){
           const a = p[i], q = p[(i+1)%p.length], dx = q[0]-a[0], dy = q[1]-a[1], L = Math.hypot(dx,dy); if(L<.01) continue;
           let nx = dy/L, ny = -dx/L; if(S<0){ nx = -nx; ny = -ny; }
           if(nx*sn+ny*cs <= 0) continue;
-          const f = .62+.38*Math.max(0,-nx*.55-ny*.8);
+          const f = .56+.85*Math.max(0, (nx*SUN.hx+ny*SUN.hy)*SUN.c);
           let d = `M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],h).replace(/ /g,"L")}Z`, ln = "";
           for(let k=1;k<n;k++) ln += `M${pp([a,q],k*FH).replace(/ /g,"L")}`;
           faces.push({dep: P((a[0]+q[0])/2,(a[1]+q[1])/2,0)[2], h: `<path d="${d}" style="fill:${shd(c,f)}"/>` + (ln ? `<path d="${ln}" style="fill:none;stroke:rgba(15,23,42,.3);stroke-width:1"/>` : "")});
         }
         faces.sort((x,y) => x.dep-y.dep); sh += faces.map(f => f.h).join("");
-        sh += `<path d="${dpath([p],h)}" style="fill:${shd(c,1.12)}"/>`;
+        sh += `<path d="${dpath([p],h)}" style="fill:${shd(c,.8+.4*SUN.s)}"/>`;
       } else sh += `<path d="${dpath([p],0)}" style="fill:${c}"/>`;
     });
     (pt && pt.fence || []).forEach(([a,q]) => { sh += `<path d="M${pp([a,q],0).replace(/ /g,"L")}L${pp([q,a],9).replace(/ /g,"L")}Z" style="fill:${shd(c,.8)}"/><path d="M${pp([a,q],9).replace(/ /g,"L")}" style="fill:none;stroke:${shd(c,.55)};stroke-width:2"/>`; });
     out += `<g ${at}>${sh}</g>`;
     const q = P(b.lx,b.ly,h); lbl.push(`<text class="mlb" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(lab(id))}</text>`);
   });
+  if(sombra) out = out.slice(0,baseLen) + `<g style="fill:#0f172a;opacity:.24;pointer-events:none">${sombra}</g>` + out.slice(baseLen);
   const R = g.R, y0 = -(R*sp*.8 + g.H*cp) - 30, y1 = R*sp*.8 + 30;
   return {vb: [-R, y0, 2*R, y1-y0].map(v => v.toFixed(0)).join(" "), inner: out + lbl.join(""), sel, m};
 }
@@ -489,7 +505,7 @@ function mapa3Html(){
   const b = g3dBuild(), cnt = {r:0,g:0};
   MAPA.b.forEach(x => { const o = b.m[x.id]; if(o) cnt[o.inc>0?"r":"g"]++; });
   return `<div class="mbar"><span><i style="background:#ef4444"></i><b>${cnt.r}</b> con incidencias</span><span><i style="background:#22c55e"></i><b>${cnt.g}</b> sin incidencias</span><span><i style="background:#eceff3;border-style:dashed;border-color:#f87171"></i>área existente</span>
-    <span class="m3c"><button data-a3="yaw,-25" title="Girar a la izquierda">↺</button><button data-a3="yaw,25" title="Girar a la derecha">↻</button><button data-a3="pit,-8" title="Más cenital">⤒</button><button data-a3="pit,8" title="Más horizontal">⤓</button><button data-a3="reset">Restablecer</button></span></div>
+    <span class="m3c"><button data-a3="yaw,-25" title="Girar a la izquierda">↺</button><button data-a3="yaw,25" title="Girar a la derecha">↻</button><button data-a3="pit,-8" title="Más cenital">⤒</button><button data-a3="pit,8" title="Más horizontal">⤓</button><button data-a3="reset">Restablecer</button><label class="hora" title="Posición del sol (Lima, hoy)">☀ <input type="range" id="hora3" min="6" max="18" step="0.25" value="${V.hora}"><b id="hora3t">${fmtH(V.hora)}</b></label></span></div>
     <div class="mapw m3w"><svg id="m3" class="mapsvg m3${b.sel.length?" has-sel":""}" viewBox="${b.vb}" xmlns="http://www.w3.org/2000/svg">${b.inner}</svg></div>`;
 }
 const D3 = {on:false,x:0,y:0,moved:false};
@@ -498,11 +514,12 @@ window.addEventListener("pointermove", e => { if(!D3.on) return; const dx = e.cl
   D3.moved = true; D3.x = e.clientX; D3.y = e.clientY; V.yaw = (V.yaw + dx*.5 + 360) % 360; V.pit = Math.max(20, Math.min(85, V.pit + dy*.3)); m3Refresh(); });
 window.addEventListener("pointerup", () => { D3.on = false; setTimeout(() => D3.moved = false, 60); });
 document.addEventListener("click", e => { if(D3.moved){ e.stopPropagation(); e.preventDefault(); D3.moved = false; } }, true);
+document.addEventListener("input", e => { if(e.target.id !== "hora3") return; V.hora = +e.target.value; $("hora3t").textContent = fmtH(V.hora); m3Refresh(); });
 document.addEventListener("click", e => { const a = e.target.closest("[data-a3]"); if(!a) return; const [k,v] = a.dataset.a3.split(",");
   if(k==="reset"){ V.yaw = 30; V.pit = 52; } else if(k==="yaw") V.yaw = (V.yaw + +v + 360) % 360; else V.pit = Math.max(20, Math.min(85, V.pit + +v)); m3Refresh(); });
 
 // ===== VISUALIZACIONES =====
-const V = {tab:"plano", by:"esp", met:"inc", yaw:30, pit:52};
+const V = {tab:"plano", by:"esp", met:"inc", yaw:30, pit:52, hora:13};
 const PAL = ["#1a5293","#3b82c4","#0e9f8e","#f59e0b","#e11d48","#7c3aed","#64748b","#ea580c","#cbd5e1"];
 const BY = {esp:"Especialidad", ut:"Unidad de trabajo", bl:"Bloque"};
 const unit = () => V.met==="inc" ? "incidencias" : "modelos";
