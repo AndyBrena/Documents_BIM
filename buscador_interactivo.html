@@ -3,154 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buscador de registros</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Protocolos · SupervisionWeb</title>
+<link rel="icon" type="image/webp" href="cesel_logotipo.webp">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2330;--mut:#6a7587;--bd:#dde1e8;--ac:#1f7a4d;--acbg:#e3f3ea;--hl:#ffef9a;--bl:#2f6fd6;--blbg:#e6efff;--pu:#7a45c2;--pubg:#f0e8fb}
-@media(prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1c2027;--tx:#e8ebf0;--mut:#98a2b3;--bd:#313844;--ac:#4cc38a;--acbg:#1c3a2b;--hl:#6b5700;--bl:#7fb0ff;--blbg:#1d2f52;--pu:#c3a0f5;--pubg:#31244a}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
-.wrap{max-width:1560px;margin:auto;padding:18px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+body{background:#f4f8f9;color:#2b3a4a;min-height:100vh;padding:2rem}
 .hide{display:none!important}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
-button,.btn{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 13px;text-decoration:none;display:inline-block}
-button:hover,.btn:hover{border-color:var(--ac)}
-.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
-.pri:hover{filter:brightness(1.08)}
-/* bienvenida */
-#welcome{text-align:center;padding:50px 10px}
-#welcome h1{font-size:30px;margin:0 0 8px}
-.steps{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0}
-.step{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;width:250px}
-.step b{display:block;font-size:34px}
-.big{font-size:18px;padding:15px 30px;border-radius:14px}
-#welcome.over,.dragging #welcome{outline:3px dashed var(--ac);outline-offset:-10px}
-.mut{color:var(--mut)}
-#saved{margin-top:16px}
-/* barra */
-.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px}
-.top h1{font-size:19px;margin:0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
-.kpi b{font-size:24px;display:block}
-.kpi span{font-size:12px;color:var(--mut)}
-/* buscador */
-#q{width:100%;font:inherit;font-size:19px;padding:15px 18px;border:2px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx)}
-#q:focus{outline:none;border-color:var(--ac)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:6px}
-.chip{background:var(--acbg);color:var(--ac);border-radius:999px;padding:3px 6px 3px 12px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
-.chip i{font-style:normal;cursor:pointer;background:var(--card);border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px}
-.hint{font-size:12.5px;color:var(--mut);margin-top:8px}
-.fl{margin-top:12px}
-.fl .lbl{font-size:12px;color:var(--mut);margin:8px 0 4px;text-transform:uppercase;letter-spacing:.04em}
-.opts{display:flex;gap:6px;flex-wrap:wrap}
-.opt{padding:5px 11px;border-radius:999px;font-size:13.5px}
-.opt.on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
-.opt.off{opacity:.35}
-select{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
-/* panel */
-.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
-.bar{display:grid;grid-template-columns:78px 1fr 30px;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:2px 0}
-.bar .t{height:12px;background:var(--bd);border-radius:6px;overflow:hidden}
-.bar .t i{display:block;height:100%;background:var(--ac);border-radius:6px}
-.bar.on{font-weight:700}.bar.on .t i{background:var(--bl)}
-.bar:hover .t i{filter:brightness(1.15)}
-details summary{cursor:pointer;font-weight:600}
+.wrap{max-width:1400px;margin:0 auto}
+/* header */
+.header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.brand{display:flex;align-items:center;gap:1.5rem}
+.logo{border-right:2px solid #cbd5e1;padding-right:1.5rem}
+.logo img{height:48px;object-fit:contain;display:block}
+.header h1{font-size:1.8rem;font-weight:700;color:#1a4175;letter-spacing:-.5px}
+.header p{color:#64748b;font-size:.95rem}
+.actions{display:flex;gap:.75rem;flex-wrap:wrap}
+.btn-header{display:inline-flex;align-items:center;gap:.5rem;background:#e2e8f0;color:#334155;border:none;padding:.5rem .9rem;border-radius:6px;font-weight:600;cursor:pointer;font-size:.85rem;text-decoration:none;transition:background .2s}
+.btn-header:hover{background:#cbd5e1;color:#1e293b}
+/* banner */
+.banner{background:linear-gradient(90deg,#1a5293,#123c6d);color:#fff;border-radius:10px;padding:1rem 1.5rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;margin-bottom:1rem;box-shadow:0 4px 15px rgba(0,0,0,.08)}
+.banner .lbl{font-size:.8rem;font-weight:700;opacity:.8;letter-spacing:.05em;text-transform:uppercase}
+.kp{display:flex;gap:1.75rem;flex-wrap:wrap;margin-left:auto}
+.kp div{text-align:left;line-height:1.1}.kp b{font-size:1.6rem;display:block}.kp span{font-size:.75rem;opacity:.8}
+/* filtros */
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 4px 15px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.06)}
+.filters{padding:.9rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.sb{position:relative;flex:2 1 300px}
+.sb i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:.9rem}
+input,select{font:inherit;font-size:.88rem;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;outline:none;padding:.6rem .6rem}
+.sb input{width:100%;padding-left:2.2rem}
+input:focus,select:focus{border-color:#1a5293}
+select{flex:1 1 130px;min-width:120px}
+.btn-clear{display:inline-flex;align-items:center;gap:.4rem;background:#e2e8f0;color:#334155;border:none;padding:.6rem .9rem;border-radius:6px;font-weight:600;cursor:pointer;font-size:.85rem}
+.btn-clear:hover{background:#cbd5e1}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:-.4rem 0 .8rem;min-height:0}
+.chip{background:#e6efff;color:#1a4175;border-radius:999px;padding:2px 4px 2px 10px;font-size:.8rem;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.chip i{font-style:normal;cursor:pointer;background:#fff;border-radius:50%;width:17px;height:17px;text-align:center;line-height:17px}
 /* resultados */
-.rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-.rh b{font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
-.cd{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.cd:hover{border-color:var(--ac);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.ct{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.cd h3{margin:0;font-size:17px;word-break:break-word}
-.tags{display:flex;gap:6px;flex-wrap:wrap}
-.tag{background:var(--blbg);color:var(--bl);border-radius:8px;padding:2px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.tag.e{background:var(--pubg);color:var(--pu)}
-.tag.m{background:var(--acbg);color:var(--ac)}
-.pg{font-size:15px}
-.rg mark{background:var(--hl);color:inherit;border-radius:4px;padding:1px 5px;font-weight:700}
-.nm{font-size:12px;color:var(--mut);word-break:break-all}
-.ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
-.ac .btn,.ac button{font-size:13px;padding:7px 11px}
-.ac .pri{flex:1 1 100%;text-align:center;font-size:15px;padding:10px}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:980px;table-layout:fixed;background:var(--card)}
-th,td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top;word-break:break-word}
-th{font-size:12px;color:var(--mut);text-transform:uppercase}
-.empty{text-align:center;padding:40px;color:var(--mut)}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0 0 .6rem}
+.rh b{font-size:.95rem;color:#2c4b6e}
+.tools{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn-header.on{background:#1a5293;color:#fff}
+.tw{overflow-x:auto;max-height:calc(100vh - 330px);min-height:240px}
+table{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed;background:#fff}
+th,td{padding:.6rem .7rem;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top;word-break:break-word;font-size:.85rem}
+th{font-size:.72rem;color:#64748b;text-transform:uppercase;position:sticky;top:0;background:#f8fafc;z-index:1}
+tr:hover td{background:#f8fafc}
+.tag{display:inline-block;background:#e6efff;color:#1a4175;border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700}
+.tag.e{background:#f0e8fb;color:#7a45c2}
+.rg mark{background:#ffef9a;color:inherit;border-radius:4px;padding:1px 5px;font-weight:700}
+.btn-solid{display:inline-flex;align-items:center;gap:.4rem;background:#1a5293;color:#fff;padding:.3rem .7rem;border-radius:6px;text-decoration:none;font-weight:600;font-size:.8rem}
+.btn-solid:hover{background:#123c6d}
+.cp{background:#edf2f7;border:1px solid #cbd5e1;border-radius:6px;font-size:.72rem;padding:1px 7px;cursor:pointer;color:#334155}
+.nm{font-size:.75rem;color:#64748b;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.8rem}
+.cd{padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.cd h3{font-size:1rem;color:#1a4175;word-break:break-word}
+.cd .tags{display:flex;gap:.4rem;flex-wrap:wrap}
+.empty{text-align:center;padding:2.5rem;color:#64748b}
+.mut{color:#64748b}
+/* bienvenida */
+#welcome{text-align:center;padding:3rem 1rem}
+#welcome h2{color:#1a4175;margin-bottom:.5rem}
+#welcome .btn-header{margin-top:1rem;background:#1a5293;color:#fff;padding:.7rem 1.4rem}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:.6rem 1.1rem;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9;font-size:.85rem}
 #toast.on{opacity:1}
-/* layout lateral */
-.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:14px;align-items:start}
-.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:0}
-.side .fl{margin-top:8px}
-.main{min-width:0}
-.sum{padding:12px 14px}
-.sum .kpis{margin-bottom:10px}
-.sum .kpi{padding:7px 12px}.sum .kpi b{font-size:21px}
-.sum .bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.sum .bar{grid-template-columns:76px 1fr 28px;font-size:12px;padding:1px 0}
-@media(max-width:950px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}.sum .bars{grid-template-columns:1fr}}
-@media print{.noprint,#welcome{display:none!important}body{background:#fff;color:#000}.cd{break-inside:avoid}}
+@media(max-width:768px){body{padding:1rem}.logo{border:none;padding:0}.kp{margin-left:0}.header h1{font-size:1.4rem}}
+@media print{.noprint{display:none!important}body{background:#fff;padding:0}.tw{max-height:none}}
 </style>
 </head>
 <body>
 <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.csv" class="hide">
-
-<div id="welcome" class="wrap">
-  <h1>🔎 Buscador de registros</h1>
-  <p class="mut">Encuentra en segundos el documento de cualquier página, mes o bloque.</p>
-  <div class="steps">
-    <div class="step"><b>1️⃣</b>Carga tu archivo Excel</div>
-    <div class="step"><b>2️⃣</b>Escribe lo que buscas<br><span class="mut">ej: <i>502 febrero 2025</i></span></div>
-    <div class="step"><b>3️⃣</b>Pulsa “Abrir documento”</div>
-  </div>
-  <button class="big pri" id="pick">📂 Cargar Excel</button>
-  <p class="mut">o arrastra el archivo hasta aquí</p>
-  <div id="saved" class="hide"></div>
-</div>
-
-<div id="app" class="wrap hide">
-  <div class="top noprint">
-    <h1>🔎 Buscador de registros</h1>
-    <div><span class="mut" id="fileinfo"></span> <button id="change">📂 Cambiar Excel</button></div>
-  </div>
-  <div class="layout">
-  <aside class="side card noprint">
-    <input id="q" type="search" placeholder="Escribe: 502 febrero 2025 · acero B24 · UT3 EST …" autocomplete="off">
-    <div class="chips" id="chips"></div>
-    <div class="hint">Entiendo páginas, meses (feb, febrero), años, UT, bloques, especialidades y protocolos. Atajo: pulsa <b>/</b> para buscar.</div>
-    <div class="fl">
-      <div class="lbl">Mes</div><div class="opts" id="fMes"></div>
-      <div class="lbl">Año</div><div class="opts" id="fAnio"></div>
-      <div class="lbl">UT</div><div class="opts" id="fUt"></div>
-      <div class="lbl">Especialidad</div><div class="opts" id="fEsp"></div>
-      <div class="lbl">Bloque</div><div class="opts"><select id="fBloque"></select> <button id="clear">✖ Limpiar todo</button></div>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <div class="logo"><img src="cesel_logotipo.webp" alt="CESEL Ingenieros"></div>
+      <div>
+        <h1>Protocolos</h1>
+        <p>EOPNP - SUPERVISIÓN · <span id="fileinfo">Registro de protocolos de calidad</span></p>
+      </div>
     </div>
-  </aside>
-
-  <main class="main">
-  <div class="card noprint sum">
-  <div class="kpis" id="kpis"></div>
-  <details id="dash" open>
-    <summary>📊 Resumen (haz clic en una barra para filtrar)</summary>
-    <div class="bars" id="bars" style="margin-top:12px"></div>
-  </details>
-  </div>
-
-  <div class="rh">
-    <b id="count"></b>
-    <div class="noprint">
-      <button id="vCards" class="opt">▦ Tarjetas</button>
-      <button id="vTable" class="opt on">☰ Tabla</button>
-      <button id="xls">⬇ Excel</button>
-      <button id="pdf">🖨 PDF / Imprimir</button>
+    <div class="actions noprint">
+      <a href="index.html" class="btn-header"><i class="fa-solid fa-house"></i><span>Panel principal</span></a>
+      <button class="btn-header" id="change"><i class="fa-solid fa-file-excel"></i><span>Cargar otro Excel</span></button>
     </div>
+  </header>
+
+  <div id="welcome" class="card">
+    <h2 id="wtitle">Cargando matriz…</h2>
+    <p class="mut" id="wmsg">Buscando el archivo MATRIZ en el repositorio.</p>
+    <button class="btn-header hide" id="pick"><i class="fa-solid fa-file-excel"></i><span>Cargar Excel manualmente</span></button>
   </div>
-  <div id="results"></div>
-  <div style="text-align:center;margin:14px"><button id="more" class="hide">Mostrar más</button></div>
-  </main>
+
+  <div id="app" class="hide">
+    <div class="banner">
+      <span class="lbl">Registros</span>
+      <div class="kp" id="kpis"></div>
+    </div>
+
+    <div class="card filters noprint">
+      <div class="sb"><i class="fa-solid fa-magnifying-glass"></i>
+        <input id="q" type="search" placeholder="Buscar: 502 febrero 2025 · acero B24 · UT3 EST …" autocomplete="off"></div>
+      <select id="fMes"></select>
+      <select id="fAnio"></select>
+      <select id="fUt"></select>
+      <select id="fEsp"></select>
+      <select id="fBloque"></select>
+      <button class="btn-clear" id="clear"><i class="fa-solid fa-xmark"></i>Limpiar</button>
+    </div>
+    <div class="chips noprint" id="chips"></div>
+
+    <div class="rh">
+      <b id="count"></b>
+      <div class="tools noprint">
+        <button class="btn-header" id="vCards"><i class="fa-solid fa-table-cells-large"></i>Tarjetas</button>
+        <button class="btn-header on" id="vTable"><i class="fa-solid fa-table-list"></i>Tabla</button>
+        <button class="btn-header" id="xls"><i class="fa-solid fa-download"></i>Excel</button>
+        <button class="btn-header" id="pdf"><i class="fa-solid fa-print"></i>Imprimir</button>
+      </div>
+    </div>
+    <div id="results" class="card"></div>
+    <div style="text-align:center;margin:14px"><button class="btn-header hide" id="more">Mostrar más</button></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -159,12 +135,11 @@ th{font-size:12px;color:var(--mut);text-transform:uppercase}
 const $=id=>document.getElementById(id);
 const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const STOP=new Set(['PAG','PAGINA','PAGINAS','DE','DEL','EN','ANO','MES','EL','LA']);
-const KEY='matriz_buscador_v1';
-let rows=[],sel={mes:'',anio:'',ut:'',esp:'',bloque:''},P={val:{},tok:{},txt:[]},cur=[],view='table',shown=48,fname='';
+let rows=[],sel={mes:'',anio:'',ut:'',esp:'',bloque:''},P={val:{},tok:{},txt:[]},cur=[],view='table',shown=60;
 
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 
 /* ---------- lectura del Excel ---------- */
 function parseRange(v){const out=[];String(v??'').split(/[\/,;y]|\s-\s/i).forEach(seg=>{const m=seg.match(/\d+/g);if(!m)return;const a=+m[0],b=m.length>1?+m[m.length-1]:a;out.push([Math.min(a,b),Math.max(a,b)])});return out}
@@ -173,7 +148,6 @@ function fixHref(h){h=String(h||'').trim();if(!h)return '';
   if(/^[a-z]:[\\\/]/i.test(h))return 'file:///'+h.replace(/\\/g,'/');
   if(/^\\\\/.test(h))return 'file:'+h.replace(/\\/g,'/');
   return h.replace(/\\/g,'/')}
-
 function readWorkbook(buf){
   const wb=XLSX.read(buf,{type:'array'});let F=null;
   for(const name of wb.SheetNames){
@@ -212,22 +186,20 @@ function readWorkbook(buf){
   }
   return out;
 }
-
-function setData(data,name,save){
-  rows=data;fname=name;
-  if(save){try{localStorage.setItem(KEY,JSON.stringify({name,date:new Date().toLocaleString('es-PE'),rows}))}catch(e){}}
+function setData(data,name){
+  rows=data;
   $('welcome').classList.add('hide');$('app').classList.remove('hide');
-  $('fileinfo').textContent='📄 '+name;
+  $('fileinfo').textContent=name;
   sel={mes:'',anio:'',ut:'',esp:'',bloque:''};$('q').value='';
   buildFilters();update();
 }
 function loadFile(f){
   const r=new FileReader();
-  r.onload=e=>{const d=readWorkbook(new Uint8Array(e.target.result));if(d){setData(d,f.name,true);toast('✅ '+d.length+' registros cargados')}};
+  r.onload=e=>{const d=readWorkbook(new Uint8Array(e.target.result));if(d){setData(d,f.name);toast(d.length+' registros cargados')}};
   r.readAsArrayBuffer(f);$('file').value='';
 }
 
-/* ---------- interpretación de la búsqueda ---------- */
+/* ---------- búsqueda ---------- */
 function uniq(key){const m=new Map();rows.forEach(r=>{if(r[key])m.set(norm(r[key]),r[key])});return m}
 function parseQuery(q){
   const R={val:{},tok:{},txt:[]},U={ut:uniq('ut'),bloque:uniq('bloque'),esp:uniq('esp')};
@@ -245,32 +217,22 @@ function parseQuery(q){
   return R;
 }
 const E=()=>({mes:P.val.mes||sel.mes,anio:P.val.anio||sel.anio,ut:P.val.ut||sel.ut,esp:P.val.esp||sel.esp,bloque:P.val.bloque||sel.bloque,pag:P.val.pag});
-
 function removeToken(tok){$('q').value=$('q').value.split(/\s+/).filter(p=>p.replace(/,/g,'')!==tok).join(' ')}
-function setSel(k,v){
-  if(P.tok[k]){removeToken(P.tok[k]);sel[k]=P.val[k]===v?'':v}
-  else sel[k]=sel[k]===v?'':v;
-  update();
-}
 
-/* ---------- filtros visibles ---------- */
-function opts(el,vals,key,labelFn){
-  $(el).innerHTML=vals.map(v=>`<button class="opt" data-k="${key}" data-v="${esc(v)}">${esc(labelFn?labelFn(v):v)}</button>`).join('');
-}
+/* ---------- filtros (selects) ---------- */
 function buildFilters(){
-  const has=k=>new Set(rows.map(r=>r[k]));
-  const mes=has('mes');
-  $('fMes').innerHTML=MES.map(m=>`<button class="opt${mes.has(m)?'':' off'}" data-k="mes" data-v="${m}">${m.slice(0,3)}</button>`).join('');
+  const has=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
   const sortN=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
-  opts('fAnio',[...has('anio')].filter(Boolean).sort(),'anio');
-  opts('fUt',[...has('ut')].filter(Boolean).sort(sortN),'ut');
-  opts('fEsp',[...has('esp')].filter(Boolean).sort(sortN),'esp');
-  $('fBloque').innerHTML='<option value="">Todos</option>'+[...has('bloque')].filter(Boolean).sort(sortN).map(b=>`<option>${esc(b)}</option>`).join('');
+  const fill=(id,label,vals,lf)=>{$(id).innerHTML=`<option value="">${label}: todos</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(lf?lf(v):v)}</option>`).join('')};
+  const meses=new Set(has('mes'));
+  fill('fMes','Mes',MES.filter(m=>meses.has(m)));
+  fill('fAnio','Año',has('anio').sort());
+  fill('fUt','UT',has('ut').sort(sortN));
+  fill('fEsp','Esp.',has('esp').sort(sortN));
+  fill('fBloque','Bloque',has('bloque').sort(sortN));
 }
-function paintFilters(e){
-  document.querySelectorAll('.opt[data-k]').forEach(b=>b.classList.toggle('on',e[b.dataset.k]===b.dataset.v));
-  $('fBloque').value=e.bloque||'';
-}
+const SELS={fMes:'mes',fAnio:'anio',fUt:'ut',fEsp:'esp',fBloque:'bloque'};
+Object.entries(SELS).forEach(([id,k])=>$(id).onchange=e=>{if(P.tok[k])removeToken(P.tok[k]);sel[k]=e.target.value;update()});
 
 /* ---------- render ---------- */
 function hl(x,p){if(p==null)return esc(x.rango);return x.segs.map(s=>{const t=s[0]===s[1]?s[0]:`${s[0]} al ${s[1]}`;return p>=s[0]&&p<=s[1]?`<mark>${t}</mark>`:t}).join(' / ')}
@@ -280,42 +242,35 @@ function update(){
   cur=rows.filter(x=>(!e.mes||x.mes===e.mes)&&(!e.anio||x.anio===e.anio)&&(!e.ut||x.ut===e.ut)&&(!e.esp||x.esp===e.esp)&&(!e.bloque||x.bloque===e.bloque)&&
     (e.pag==null||x.segs.some(s=>e.pag>=s[0]&&e.pag<=s[1]))&&
     P.txt.every(t=>norm(x.prot+' '+x.file+' '+x.linkTxt).includes(t)));
-  shown=48;
-  const lab={mes:'📅',anio:'🗓',ut:'🏗',bloque:'🧱',esp:'🔧'};
-  let ch=Object.keys(P.val).map(k=>`<span class="chip">${k==='pag'?'📄 Pág. '+P.val[k]:lab[k]+' '+esc(P.val[k])}<i data-x="${esc(P.tok[k])}">×</i></span>`);
-  ch=ch.concat(P.txt.map(t=>`<span class="chip">🔤 ${esc(t)}</span>`));
-  $('chips').innerHTML=ch.join('');
-  paintFilters(e);kpis();bars(e);draw(e);
+  shown=60;
+  const lab={mes:'Mes',anio:'Año',ut:'UT',bloque:'Bloque',esp:'Esp.'};
+  $('chips').innerHTML=Object.keys(P.val).map(k=>`<span class="chip">${k==='pag'?'Pág. '+P.val[k]:lab[k]+': '+esc(P.val[k])}<i data-x="${esc(P.tok[k])}">×</i></span>`)
+    .concat(P.txt.map(t=>`<span class="chip">“${esc(t)}”</span>`)).join('');
+  Object.entries(SELS).forEach(([id,k])=>$(id).value=e[k]||'');
+  kpis();draw(e);
 }
 function kpis(){
-  const L=rows.filter(r=>r.href).length;
-  $('kpis').innerHTML=[[rows.length,'registros'],[L,'con documento'],[new Set(rows.map(r=>r.mes+r.anio)).size,'meses con datos'],[new Set(rows.map(r=>r.bloque)).size,'bloques']]
-    .map(([n,t])=>`<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('');
-}
-function bars(e){
-  const cnt=(key,order)=>{const m={};rows.forEach(r=>{if(r[key])m[r[key]]=(m[r[key]]||0)+1});return (order||Object.keys(m).sort()).filter(k=>m[k]).map(k=>[k,m[k]])};
-  const block=(title,data,key)=>{const mx=Math.max(1,...data.map(d=>d[1]));
-    return `<div><b>${title}</b>${data.map(([k,n])=>`<div class="bar${e[key]===k?' on':''}" data-k="${key}" data-v="${esc(k)}"><span>${esc(k)}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><span>${n}</span></div>`).join('')}</div>`};
-  $('bars').innerHTML=block('Por mes',cnt('mes',MES),'mes')+block('Por especialidad',cnt('esp'),'esp')+block('Por UT',cnt('ut'),'ut');
+  $('kpis').innerHTML=[[rows.length,'registros'],[rows.filter(r=>r.href).length,'con documento'],[new Set(rows.map(r=>r.mes+r.anio)).size,'meses'],[new Set(rows.map(r=>r.bloque)).size,'bloques']]
+    .map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
 }
 function draw(e){
-  $('count').textContent=cur.length+(cur.length===1?' resultado':' resultados')+' de '+rows.length;
+  $('count').textContent=cur.length+' de '+rows.length+' registros';
   const list=cur.slice(0,shown);
   $('more').classList.toggle('hide',cur.length<=shown);
-  if(!cur.length){$('results').innerHTML='<div class="card empty">😕 No encontré nada con esos filtros.<br><br><button id="clear2">Limpiar y empezar de nuevo</button></div>';return}
+  if(!cur.length){$('results').innerHTML='<div class="empty"><i class="fa-regular fa-face-frown fa-2x"></i><p style="margin-top:.6rem">No encontré nada con esos filtros.</p></div>';return}
   if(view==='cards'){
-    $('results').innerHTML='<div class="grid">'+list.map((x,i)=>`<article class="cd">
-      <div class="ct"><h3>${esc(x.prot)}</h3><span class="tag m">${esc(x.mes)} ${esc(x.anio)}</span></div>
-      <div class="tags"><span class="tag">${esc(x.ut)}</span><span class="tag">Bloque ${esc(x.bloque)}</span><span class="tag e">${esc(x.esp)}</span></div>
-      <div class="pg">📄 Páginas: <span class="rg">${hl(x,e.pag)}</span></div>
+    $('results').outerHTML='<div id="results" class="grid">'+list.map((x,i)=>`<article class="card cd">
+      <h3>${esc(x.prot)}</h3>
+      <div class="tags"><span class="tag">${esc(x.ut)}</span><span class="tag">Bloque ${esc(x.bloque)}</span><span class="tag e">${esc(x.esp)}</span><span class="tag">${esc(x.mes)} ${esc(x.anio)}</span></div>
+      <div>Páginas: <span class="rg">${hl(x,e.pag)}</span></div>
       <div class="nm">${esc(x.linkTxt||x.file)}</div>
-      <div class="ac">${x.href?`<a class="btn pri" href="${esc(x.href)}" target="_blank" rel="noopener">Abrir documento ↗</a><button data-i="${i}" data-w="href">🔗 Copiar enlace</button>`:'<span class="mut">Sin enlace</span>'}<button data-i="${i}" data-w="name">📋 Copiar nombre</button></div>
+      <div>${x.href?`<a class="btn-solid" href="${esc(x.href)}" target="_blank" rel="noopener">Abrir <i class="fa-solid fa-arrow-up-right-from-square"></i></a> `:''}<button class="cp" data-i="${i}">Copiar nombre</button></div>
     </article>`).join('')+'</div>';
   }else{
-    $('results').innerHTML='<div class="tw"><table><colgroup>'+[4,5,8,14,7,5,10,23.5,23.5].map(w=>`<col style="width:${w}%">`).join('')+'</colgroup><thead><tr>'+['UT','Bloque','Esp.','Protocolo','Mes','Año','Páginas','Link','Archivo'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+    $('results').outerHTML='<div id="results" class="card tw"><table><colgroup>'+[4,5,5,17,8,5,11,22,23].map(w=>`<col style="width:${w}%">`).join('')+'</colgroup><thead><tr>'+['UT','Bloque','Esp.','Protocolo','Mes','Año','Páginas','Link','Archivo'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
     list.map((x,i)=>`<tr><td>${esc(x.ut)}</td><td>${esc(x.bloque)}</td><td>${esc(x.esp)}</td><td>${esc(x.prot)}</td><td>${esc(x.mes)}</td><td>${esc(x.anio)}</td><td class="rg">${hl(x,e.pag)}</td>
-    <td>${esc(x.linkTxt)}${x.href?`<br><a class="btn pri" style="padding:3px 10px;font-size:12px" href="${esc(x.href)}" target="_blank" rel="noopener">Abrir ↗</a>`:''}</td>
-    <td>${esc(x.file)} <button data-i="${i}" data-w="name" style="padding:2px 8px;font-size:12px">Copiar</button></td></tr>`).join('')+'</tbody></table></div>';
+    <td><span class="nm">${esc(x.linkTxt)}</span>${x.href?`<br><a class="btn-solid" href="${esc(x.href)}" target="_blank" rel="noopener">Abrir <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:''}</td>
+    <td><span class="nm">${esc(x.file)}</span> <button class="cp" data-i="${i}">Copiar</button></td></tr>`).join('')+'</tbody></table></div>';
   }
 }
 
@@ -323,20 +278,15 @@ function draw(e){
 $('pick').onclick=$('change').onclick=()=>$('file').click();
 $('file').onchange=e=>e.target.files[0]&&loadFile(e.target.files[0]);
 $('q').addEventListener('input',update);
-$('more').onclick=()=>{shown+=48;draw(E())};
-const clearAll=()=>{sel={mes:'',anio:'',ut:'',esp:'',bloque:''};$('q').value='';update()};
-$('clear').onclick=clearAll;
+$('more').onclick=()=>{shown+=60;draw(E())};
+$('clear').onclick=()=>{sel={mes:'',anio:'',ut:'',esp:'',bloque:''};$('q').value='';update()};
 document.addEventListener('click',e=>{
-  const o=e.target.closest('[data-k]');
-  if(o&&o.dataset.k){if(o.classList.contains('off'))return;setSel(o.dataset.k,o.dataset.v);return}
   const x=e.target.closest('[data-x]');if(x){removeToken(x.dataset.x);update();return}
-  const c=e.target.closest('[data-w]');
-  if(c){const r=cur[+c.dataset.i];navigator.clipboard.writeText(c.dataset.w==='href'?r.href:(r.linkTxt||r.file)).then(()=>toast('Copiado ✓'));return}
-  if(e.target.id==='clear2')clearAll();
+  const c=e.target.closest('.cp');
+  if(c){const r=cur[+c.dataset.i];navigator.clipboard.writeText(r.linkTxt||r.file).then(()=>toast('Copiado'))}
 });
-$('fBloque').onchange=e=>{const v=e.target.value;if(P.tok.bloque){removeToken(P.tok.bloque)}sel.bloque=v;update()};
-$('vCards').onclick=()=>{view='cards';$('vCards').classList.add('on');$('vTable').classList.remove('on');draw(E())};
-$('vTable').onclick=()=>{view='table';$('vTable').classList.add('on');$('vCards').classList.remove('on');draw(E())};
+const setView=v=>{view=v;$('vCards').classList.toggle('on',v==='cards');$('vTable').classList.toggle('on',v==='table');draw(E())};
+$('vCards').onclick=()=>setView('cards');$('vTable').onclick=()=>setView('table');
 $('pdf').onclick=()=>{shown=cur.length;draw(E());setTimeout(()=>window.print(),100)};
 $('xls').onclick=()=>{
   const data=cur.map(x=>({UT:x.ut,Bloque:x.bloque,Especialidad:x.esp,Protocolo:x.prot,Mes:x.mes,'Año':x.anio,'Páginas':x.rango,Link:x.linkTxt,Hipervinculo:x.href,Archivo:x.file}));
@@ -344,28 +294,49 @@ $('xls').onclick=()=>{
   XLSX.writeFile(wb,'resultados_busqueda.xlsx');
 };
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
-['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();document.body.classList.add('dragging')}));
-['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();document.body.classList.remove('dragging')}));
-document.addEventListener('drop',e=>e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0]));
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0])});
 
-/* ---------- último archivo guardado ---------- */
-try{
-  const s=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(s&&s.rows&&s.rows.length){
-    const b=$('saved');b.classList.remove('hide');
-    b.innerHTML=`<div class="mut">Último archivo: <b>${esc(s.name)}</b> (${esc(s.date)})</div><button class="pri" id="useSaved" style="margin-top:8px">⚡ Usar el último archivo (${s.rows.length} registros)</button>`;
-    $('useSaved').onclick=()=>setData(s.rows,s.name,false);
+/* ---------- carga automática: cualquier archivo que inicie con "MATRIZ" ---------- */
+const isMatriz=n=>/^matriz.*\.(xlsx|xlsm|xls)$/i.test(n);
+const natural=(a,b)=>a.localeCompare(b,'es',{numeric:true,sensitivity:'base'});
+async function listarMatrices(){
+  const found=new Set();
+  // 1) GitHub Pages: usuario.github.io/repo/ -> API de contenidos del repositorio
+  try{
+    const h=location.hostname;
+    if(/\.github\.io$/i.test(h)){
+      const owner=h.split('.')[0];
+      const parts=location.pathname.split('/').filter(Boolean);
+      const repo=parts.length&&!/\.html?$/i.test(parts[0])?parts[0]:h;
+      const dir=parts.slice(1,-1).join('/');
+      const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${dir}`,{cache:'no-store'});
+      if(r.ok)(await r.json()).forEach(f=>{if(f.type==='file'&&isMatriz(f.name))found.add(f.name)});
+    }
+  }catch(e){}
+  // 2) Respaldo: probar nombres habituales (MATRIZ.xlsx, MATRIZ_1.xlsx … MATRIZ_40.xlsx)
+  if(!found.size){
+    const cand=['MATRIZ.xlsx',...Array.from({length:40},(_,i)=>`MATRIZ_${i+1}.xlsx`)];
+    await Promise.all(cand.map(async n=>{try{const r=await fetch(n,{method:'HEAD',cache:'no-store'});if(r.ok)found.add(n)}catch(e){}}));
   }
-}catch(e){}
-/* ---------- carga automática del Excel alojado en GitHub ---------- */
-const EXCEL_URL='MATRIZ_1.xlsx';
+  return [...found].sort(natural);
+}
 (async function autoCargar(){
   try{
-    const r=await fetch(EXCEL_URL+'?v='+Date.now(),{cache:'no-store'});
+    const lista=await listarMatrices();
+    if(!lista.length)throw new Error('sin archivos MATRIZ');
+    const name=lista[lista.length-1]; // el de mayor numeración
+    const r=await fetch(encodeURI(name)+'?v='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=readWorkbook(new Uint8Array(await r.arrayBuffer()));
-    if(d&&d.length){setData(d,EXCEL_URL,false);toast('✅ '+d.length+' registros cargados')}
-  }catch(e){console.warn('No se pudo cargar el Excel automáticamente; use "Cargar Excel".',e)}
+    if(!d||!d.length)throw new Error('vacío');
+    setData(d,name);toast(d.length+' registros cargados');
+  }catch(e){
+    console.warn('Carga automática fallida',e);
+    $('wtitle').textContent='No se encontró el archivo MATRIZ';
+    $('wmsg').textContent='Cárgalo manualmente o arrástralo a esta página.';
+    $('pick').classList.remove('hide');
+  }
 })();
 </script>
 </body>
