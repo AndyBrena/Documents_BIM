@@ -171,7 +171,7 @@ const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SE
 const STOP=new Set(['PAG','PAGINA','PAGINAS','DE','DEL','EN','ANO','MES','EL','LA']);
 let rows=[],sel={mes:'',anio:'',ut:'',esp:'',bloque:'',val:''},P={val:{},tok:{},txt:[]},cur=[],collapsed=new Set();
 const MABR={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,SET:9,OCT:10,NOV:11,DIC:12};
-function parseVal(arr){for(const t of arr){const m=String(t||'').match(/VAL[._ \-]?(\d+)[._ \-]([A-Z]{3})(\d{2})[._ \-](T[IVXLC]+)/i);if(m){const mo=m[2].toUpperCase();return {v:`VAL.${+m[1]}.${mo}${m[3]}.${m[4].toUpperCase()}`,k:(2000+ +m[3])*10000+(MABR[mo]||0)*100+ +m[1]}}}return {v:'',k:0}}
+function parseVal(arr){for(const t of arr){const m=String(t||'').match(/VAL[._ \-]?(\d+)[._ \-]([A-Z]{3,5})(\d{2})[._ \-](T[IVXLC]+)/i);if(m){const mo=m[2].toUpperCase().slice(0,3);return {v:`VAL.${+m[1]}.${mo}${m[3]}.${m[4].toUpperCase()}`,k:(2000+ +m[3])*10000+(MABR[mo]||0)*100+ +m[1]}}}return {v:'',k:0}}
 
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
