@@ -157,15 +157,15 @@ function readWorkbook(buf){
       const map={};
       for(let c=rng.s.c;c<=rng.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)map[norm(cell.v)]=c}
       const k=Object.keys(map),col=n=>k.find(x=>x.startsWith(n));
-      if(col('MES')&&col('RANGO'))F={name,ws,rng,hr:r,map,k,col};
+      const rk=k.find(x=>x.startsWith('RANGO')||/PAGINA/.test(x));if(col('MES')&&rk)F={name,ws,rng,hr:r,map,k,col,rk};
     }
     if(F)break;
   }
-  if(!F){alert('No encontré las columnas "MES" y "RANGO DE REGISTROS" en el Excel.');return null}
-  const {ws,rng,hr,map,col,k}=F;
+  if(!F){alert('No encontré las columnas "MES" y "Nº PÁGINA" en el Excel.');return null}
+  const {ws,rng,hr,map,col,k,rk}=F;
   const ix=n=>{const x=col(n);return x!=null?map[x]:undefined};
   const lk=k.find(x=>/^LINK/.test(x)),us=k.find(x=>/^(HIPERV|URL|DIRECCION)/.test(x));
-  const c={mes:ix('MES'),anio:ix('ANO'),rango:ix('RANGO'),link:lk!=null?map[lk]:undefined,url:us!=null?map[us]:undefined,
+  const c={mes:ix('MES'),anio:ix('ANO'),rango:map[rk],link:lk!=null?map[lk]:undefined,url:us!=null?map[us]:undefined,
     arch:ix('CODIGO BIM')??ix('ARCHIVO'),bloque:ix('BLOQUE'),prot:ix('PROTOCOLO'),ut:ix('UT'),esp:ix('ESPECIALIDAD')};
   const get=(r,ci)=>{
     if(ci==null)return {v:'',href:''};
@@ -178,7 +178,7 @@ function readWorkbook(buf){
   const out=[];
   for(let r=hr+1;r<=rng.e.r;r++){
     const mes=norm(get(r,c.mes).v),rango=get(r,c.rango).v;
-    if(!mes||mes==='MES'||!rango)continue;
+    if(!mes||mes==='MES')continue;
     const l=get(r,c.link),a=get(r,c.arch),u=get(r,c.url);
     const url=[u.href,u.v,l.href,l.v].find(v=>/^(https?:|file:)/i.test(v||''))||'';
     out.push({mes,anio:get(r,c.anio).v,rango,segs:parseRange(rango),ut:get(r,c.ut).v,bloque:get(r,c.bloque).v,esp:get(r,c.esp).v,
@@ -235,7 +235,7 @@ const SELS={fMes:'mes',fAnio:'anio',fUt:'ut',fEsp:'esp',fBloque:'bloque'};
 Object.entries(SELS).forEach(([id,k])=>$(id).onchange=e=>{if(P.tok[k])removeToken(P.tok[k]);sel[k]=e.target.value;update()});
 
 /* ---------- render ---------- */
-function hl(x,p){if(p==null)return esc(x.rango);return x.segs.map(s=>{const t=s[0]===s[1]?s[0]:`${s[0]} al ${s[1]}`;return p>=s[0]&&p<=s[1]?`<mark>${t}</mark>`:t}).join(' / ')}
+function hl(x,p){if(!x.rango)return '<span class="mut">—</span>';if(p==null)return esc(x.rango);return x.segs.map(s=>{const t=s[0]===s[1]?s[0]:`${s[0]} al ${s[1]}`;return p>=s[0]&&p<=s[1]?`<mark>${t}</mark>`:t}).join(' / ')}
 function update(){
   if(!rows.length)return;
   P=parseQuery($('q').value);const e=E();
