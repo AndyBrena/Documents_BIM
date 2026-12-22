@@ -70,7 +70,7 @@ span.pl{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:6
       <img src="cesel_logotipo.webp" alt="CESEL Ingenieros">
       <div>
         <h1>NPI · Notificación de Pruebas o Inspección</h1>
-        <p id="sub">EOPNP - SUPERVISIÓN · Cargando…</p>
+        <p id="sub">EOPNP - SUPERVISIÓN - HECHO POR ING. ANDY BREÑA</p>
       </div>
     </div>
     <div class="acts">
@@ -185,7 +185,7 @@ function cargarDatos(res, nombre){
     return o;
   });
   F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = "";
-  $("sub").textContent = "EOPNP - SUPERVISIÓN · NPI de " + (ETQ || META.fecha || res.hoja) + (META.codigo ? " · " + META.codigo : "");
+  
   construirFiltros(); $("thead").innerHTML = "<tr>" + COLS.map(c => `<th>${esc(c.name)}</th>`).join("") + "</tr>"; actualizar();
 }
 
@@ -228,7 +228,7 @@ async function cargarRemoto(){
   }catch(e){
     console.warn(e);
     aviso(`<b>No pude cargar el NPI automáticamente${nombre ? " (“" + esc(nombre) + "”)" : ""}.</b> ${esc(e.message || "")}<br>Sube el Excel a la misma carpeta de GitHub como <b>NPI.xlsx</b> (o con un nombre que empiece por <b>NPI</b>) y usa GitHub Pages. Mientras tanto, usa <b>“Cargar otro Excel”</b>.`);
-    $("sub").textContent = "EOPNP - SUPERVISIÓN · Sin datos";
+    
   }
 }
 $("manual").onclick = () => $("file").click();

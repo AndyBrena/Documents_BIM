@@ -8,6 +8,8 @@
 <link rel="icon" type="image/webp" href="cesel_logotipo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
 body{background:#f4f8f9;color:#2b3a4a;min-height:100vh;padding:2rem}
@@ -83,7 +85,7 @@ tr:hover td{background:#f8fafc}
       <div class="logo"><img src="cesel_logotipo.webp" alt="CESEL Ingenieros"></div>
       <div>
         <h1>Protocolos</h1>
-        <p>EOPNP - SUPERVISIÓN · <span id="fileinfo">Registro de protocolos de calidad</span></p>
+        <p>EOPNP - SUPERVISIÓN - HECHO POR ING. ANDY BREÑA</p>
       </div>
     </div>
     <div class="actions noprint">
@@ -100,7 +102,7 @@ tr:hover td{background:#f8fafc}
 
   <div id="app" class="hide">
     <div class="banner">
-      <span class="lbl">Registros</span>
+      <span class="lbl" id="fileinfo">Registros</span>
       <div class="kp" id="kpis"></div>
     </div>
 
@@ -121,6 +123,7 @@ tr:hover td{background:#f8fafc}
       <div class="tools noprint">
         <button class="btn-header" id="vCards"><i class="fa-solid fa-table-cells-large"></i>Tarjetas</button>
         <button class="btn-header on" id="vTable"><i class="fa-solid fa-table-list"></i>Tabla</button>
+        <button class="btn-header on" id="rpdf"><i class="fa-solid fa-file-pdf"></i>Resumen PDF</button>
         <button class="btn-header" id="xls"><i class="fa-solid fa-download"></i>Excel</button>
         <button class="btn-header" id="pdf"><i class="fa-solid fa-print"></i>Imprimir</button>
       </div>
@@ -189,7 +192,7 @@ function readWorkbook(buf){
 function setData(data,name){
   rows=data;
   $('welcome').classList.add('hide');$('app').classList.remove('hide');
-  $('fileinfo').textContent=name;
+  $('fileinfo').textContent='Matriz · '+name;
   sel={mes:'',anio:'',ut:'',esp:'',bloque:''};$('q').value='';
   buildFilters();update();
 }
@@ -250,7 +253,7 @@ function update(){
   kpis();draw(e);
 }
 function kpis(){
-  $('kpis').innerHTML=[[rows.length,'registros'],[rows.filter(r=>r.href).length,'con documento'],[new Set(rows.map(r=>r.mes+r.anio)).size,'meses'],[new Set(rows.map(r=>r.bloque)).size,'bloques']]
+  $('kpis').innerHTML=[[rows.length,'registros'],[new Set(rows.map(r=>r.mes+r.anio)).size,'meses'],[new Set(rows.map(r=>r.bloque)).size,'bloques']]
     .map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
 }
 function draw(e){
@@ -296,6 +299,80 @@ $('xls').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 document.addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0])});
+
+
+/* ---------- Resumen corporativo en PDF (por UT, especialidad y mes) ---------- */
+function logoData(){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);res({url:c.toDataURL('image/png'),w:im.naturalWidth,h:im.naturalHeight})}catch(e){res(null)}};im.onerror=()=>res(null);im.src='cesel_logotipo.webp'})}
+async function resumenPDF(){
+  if(!cur.length){toast('No hay registros para resumir');return}
+  if(!window.jspdf){alert('No se pudo cargar la librería de PDF. Revisa tu conexión.');return}
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=14,AZ=[26,65,117],GR=[100,116,139];
+  const data=cur,N=data.length,e=E();
+  const cap=s=>s?s.charAt(0)+s.slice(1).toLowerCase():'—';
+  const sortN=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
+  const mKey=r=>(r.anio||'0000')+'-'+String(MES.indexOf(r.mes)+1).padStart(2,'0');
+  const mLab=r=>cap(r.mes)+(r.anio?' '+r.anio:'');
+  const dims={ut:r=>r.ut||'—',esp:r=>r.esp||'—',mes:mKey,bl:r=>r.bloque||'—'};
+  const grp=(kf,lf)=>{const m=new Map();data.forEach(r=>{const k=kf(r);let o=m.get(k);if(!o){o={k,name:lf?lf(r):k,n:0,ut:new Set(),esp:new Set(),bl:new Set()};m.set(k,o)}o.n++;o.ut.add(dims.ut(r));o.esp.add(dims.esp(r));o.bl.add(dims.bl(r))});return [...m.values()]};
+  const gUt=grp(dims.ut).sort((a,b)=>sortN(a.k,b.k)),gEsp=grp(dims.esp).sort((a,b)=>b.n-a.n||sortN(a.k,b.k)),gMes=grp(dims.mes,mLab).sort((a,b)=>a.k.localeCompare(b.k));
+  const nBl=new Set(data.map(dims.bl)).size;
+
+  // Encabezado
+  const logo=await logoData();let x0=M;
+  if(logo){const lh=11,lw=lh*logo.w/logo.h;doc.addImage(logo.url,'PNG',M,10,lw,lh);x0=M+lw+5}
+  doc.setTextColor(...AZ).setFont('helvetica','bold').setFontSize(16).text('Resumen de protocolos de calidad',x0,15);
+  doc.setFont('helvetica','normal').setFontSize(9).setTextColor(...GR).text('EOPNP - SUPERVISIÓN · por UT, especialidad y mes · Emitido el '+new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'}),x0,20);
+  doc.setDrawColor(203,213,225).line(M,25,W-M,25);
+  const fl=[];['mes','anio','ut','esp','bloque'].forEach(k=>{if(e[k])fl.push({mes:'Mes',anio:'Año',ut:'UT',esp:'Esp.',bloque:'Bloque'}[k]+': '+e[k])});if(e.pag!=null)fl.push('Pág. '+e.pag);P.txt.forEach(t=>fl.push('“'+t+'”'));
+  doc.setFontSize(8).setTextColor(...GR).text(doc.splitTextToSize('Alcance: '+(fl.length?fl.join(' · '):'todos los registros de la matriz'),W-2*M),M,30);
+
+  // KPIs
+  const k=[[N,'Protocolos'],[gUt.length,'Unidades de trabajo'],[gEsp.length,'Especialidades'],[gMes.length,'Meses'],[nBl,'Bloques']],bw=(W-2*M-4*4)/5;
+  k.forEach(([v,l],i)=>{const x=M+i*(bw+4);doc.setFillColor(248,250,252).setDrawColor(226,232,240).roundedRect(x,35,bw,19,2,2,'FD');
+    doc.setTextColor(...AZ).setFont('helvetica','bold').setFontSize(16).text(String(v),x+4,45);doc.setTextColor(51,65,85).setFont('helvetica','normal').setFontSize(7.5).text(l,x+4,50.5)});
+
+  let y=62;
+  const need=h=>{if(y>H-h){doc.addPage();y=16}};
+  const bars=(title,arr,color,extra)=>{
+    need(40);doc.setTextColor(...AZ).setFont('helvetica','bold').setFontSize(11).text(title,M,y);
+    const mx=Math.max(1,...arr.map(a=>a.n)),heads=['',...extra.map(x=>x[0]),'Protocolos','%','Distribución'],ci=heads.length-1;
+    doc.autoTable({startY:y+2,margin:{left:M,right:M,bottom:14},theme:'grid',head:[heads],
+      body:arr.map(a=>[a.name,...extra.map(x=>x[1](a)),String(a.n),(a.n/N*100).toFixed(1)+'%','']),
+      styles:{fontSize:8,cellPadding:1.6,lineColor:[226,232,240]},headStyles:{fillColor:AZ,textColor:255},
+      columnStyles:{0:{fontStyle:'bold',cellWidth:30}},
+      didParseCell:d=>{if(d.section==='body'&&d.column.index>0&&d.column.index<ci)d.cell.styles.halign='right';if(d.section==='head'&&d.column.index>0&&d.column.index<ci)d.cell.styles.halign='right'},
+      didDrawCell:d=>{if(d.section==='body'&&d.column.index===ci){const a=arr[d.row.index],w=(d.cell.width-4)*a.n/mx;doc.setFillColor(...color).roundedRect(d.cell.x+2,d.cell.y+d.cell.height/2-1.5,Math.max(.4,w),3,1,1,'F')}}});
+    y=doc.lastAutoTable.finalY+9;
+  };
+  bars('Protocolos por Unidad de Trabajo (UT)',gUt,[26,82,147],[['Bloques',a=>a.bl.size],['Especialidades',a=>a.esp.size]]);
+  bars('Protocolos por especialidad',gEsp,[14,159,142],[['UT',a=>a.ut.size],['Bloques',a=>a.bl.size]]);
+  bars('Protocolos por mes',gMes,[245,158,11],[['UT',a=>a.ut.size],['Esp.',a=>a.esp.size],['Bloques',a=>a.bl.size]]);
+
+  // Matrices cruzadas
+  const matriz=(title,rowsG,rowF,colsK,colF)=>{
+    need(45);doc.setTextColor(...AZ).setFont('helvetica','bold').setFontSize(11).text(title,M,y);
+    const cc={},tot={};data.forEach(r=>{const a=rowF(r),b=colF(r);cc[a+'|'+b]=(cc[a+'|'+b]||0)+1;tot[b]=(tot[b]||0)+1});
+    const body=rowsG.map(g=>[g.name,...colsK.map(c=>cc[g.k+'|'+c]||'–'),String(g.n)]);
+    body.push(['Total',...colsK.map(c=>String(tot[c]||0)),String(N)]);
+    doc.autoTable({startY:y+2,margin:{left:M,right:M,bottom:14},theme:'grid',head:[['',...colsK,'Total']],body,
+      styles:{fontSize:7.5,cellPadding:1.5,halign:'center',lineColor:[226,232,240]},headStyles:{fillColor:AZ,textColor:255},columnStyles:{0:{halign:'left',fontStyle:'bold',cellWidth:30}},
+      didParseCell:d=>{if(d.section==='body'&&(d.row.index===body.length-1||d.column.index===colsK.length+1)){d.cell.styles.fontStyle='bold';d.cell.styles.fillColor=[237,242,247]}}});
+    y=doc.lastAutoTable.finalY+9;
+  };
+  const espK=gEsp.map(g=>g.k).sort(sortN);
+  matriz('Cruce UT × Especialidad',gUt,dims.ut,espK,dims.esp);
+  const utK=gUt.map(g=>g.k);
+  matriz('Cruce Mes × UT',gMes,dims.mes,utK,dims.ut);
+  const mesCols=gMes.map(g=>g.k);
+  if(gMes.length<=8) matriz('Cruce Mes × Especialidad',gMes,dims.mes,espK,dims.esp);
+
+  // Pie
+  const n=doc.internal.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(...GR);doc.text('CESEL Ingenieros · EOPNP - SUPERVISIÓN - HECHO POR ING. ANDY BREÑA',M,H-7);doc.text('Página '+i+' de '+n,W-M,H-7,{align:'right'})}
+  doc.save('Resumen_Protocolos_'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+$('rpdf').onclick=resumenPDF;
 
 /* ---------- carga automática: cualquier archivo que inicie con "MATRIZ" ---------- */
 const isMatriz=n=>/^matriz.*\.(xlsx|xlsm|xls)$/i.test(n);
