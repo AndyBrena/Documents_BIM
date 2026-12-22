@@ -316,7 +316,7 @@ async function listarMatrices(){
   }catch(e){}
   // 2) Respaldo: probar nombres habituales (MATRIZ.xlsx, MATRIZ_1.xlsx … MATRIZ_40.xlsx)
   if(!found.size){
-    const cand=['MATRIZ.xlsx',...Array.from({length:40},(_,i)=>`MATRIZ_${i+1}.xlsx`)];
+    const cand=['MATRIZ.xlsx'];for(let i=1;i<=60;i++)['MATRIZ '+i,'MATRIZ_'+i,'MATRIZ'+i,'MATRIZ-'+i].forEach(b=>cand.push(b+'.xlsx'));
     await Promise.all(cand.map(async n=>{try{const r=await fetch(n,{method:'HEAD',cache:'no-store'});if(r.ok)found.add(n)}catch(e){}}));
   }
   return [...found].sort(natural);
