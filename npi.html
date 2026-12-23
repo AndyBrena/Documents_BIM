@@ -100,15 +100,15 @@ tbody tr td{border-color:rgba(15,23,42,.08)}
 .tr .mt span{font-weight:600;text-transform:none;letter-spacing:0}
 .mapw{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}.mapw svg{display:block;width:100%;height:auto}
 .bk path,.bk circle{stroke:#1f2937;stroke-width:1.2;transition:opacity .15s}
-.bk.r path,.bk.r circle{fill:#1a5293}.bk.n path,.bk.n circle{fill:#cbd5e1}
+.bk.r path,.bk.r circle{fill:#ef4444}.bk.n path,.bk.n circle{fill:#cbd5e1}
 .bk[data-k]{cursor:pointer}.bk[data-k]:hover path,.bk[data-k]:hover circle{stroke-width:3.2;stroke:#0f172a}
 .bk.on path,.bk.on circle{stroke:#f59e0b;stroke-width:7}
 .mapsvg.has-sel .bk:not(.on) path,.mapsvg.has-sel .bk:not(.on) circle{opacity:.4}
-.bk.perim path{fill:none;stroke-width:7}.bk.perim.r path{stroke:#1a5293}.bk.perim.n path{stroke:#94a3b8}
+.bk.perim path{fill:none;stroke-width:7}.bk.perim.r path{stroke:#ef4444}.bk.perim.n path{stroke:#94a3b8}
 .bk.perim path.hit{stroke:transparent;stroke-width:34}.bk.perim.on path:not(.hit){stroke:#f59e0b}
-.mlb{font:700 34px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-linejoin:round}
+.mlb{font:700 51px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:12px;stroke-linejoin:round}
 .bk.r+.x{}.mex{fill:#eceff3;stroke:#fca5a5;stroke-width:2;stroke-dasharray:7 5}
-.bk.sw path{stroke:none;fill-rule:evenodd}.bk.sw.n path{fill:#d5deec}.bk.sw.r path{fill:#93b4dd}.bk.sw.on path{stroke:#f59e0b;stroke-width:2}
+.bk.sw path{stroke:none;fill-rule:evenodd}.bk.sw.n path{fill:#d5deec}.bk.sw.r path{fill:#fca5a5}.bk.sw.on path{stroke:#f59e0b;stroke-width:2}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#1e293b;color:#fff;padding:.45rem .7rem;border-radius:8px;font-size:.78rem;line-height:1.4;opacity:0;transition:opacity .12s;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.25)}#tip.on{opacity:1}
 @media(max-width:900px){.top{display:block}.tr{display:none}}
 /* pantalla media (mitad de pantalla / tablet): datos en una fila que se acomoda sola */
@@ -140,6 +140,16 @@ tbody td[data-k="PLANOAPROBADO"]{flex:1 1 100%}
 }
 @media(max-width:900px){#mapa.mv{display:flex;margin-bottom:1rem}.top .tr{contain:none}}
 #gps.on{background:#2563eb;color:#fff}
+/* GPS solo en celular; mapa bajo la tarjeta */
+#gps{display:none}
+tr.mc{display:none}
+@media(max-width:900px){
+#gps{display:inline-flex}
+tbody tr[data-i]{cursor:pointer}
+tbody tr.mc{display:block;padding:.4rem;background:#fff;border:1px solid var(--bd);border-radius:10px;margin:-.4rem 0 .8rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
+tbody tr.mc td{display:block;padding:0}
+tbody tr[data-i].abierta{border-color:#ef4444}
+}
 </style>
 </head>
 <body>
@@ -366,7 +376,7 @@ function actualizar(){
     $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong></div>`;
   $("ley").innerHTML = leyenda();
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
-  mapaNPI();
+  mapaNPI(); ULT = cur; pintarMapaTarjeta();
   document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
   const celda = (r, k, i) => {
     const d = `data-l="${esc(k.name)}" data-k="${k.key}"`;
@@ -375,7 +385,7 @@ function actualizar(){
     if(k.key === "BLOQUE") return `<td ${d} class="nw${v ? "" : " vacio"}">${esc(v)}</td>`;
     return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
   };
-  $("tbody").innerHTML = cur.length ? cur.map(r => { const e = especialidad(r); return (e ? `<tr style="--esp:${e[2]}">` : "<tr>") + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>"; }).join("")
+  $("tbody").innerHTML = cur.length ? cur.map((r,i) => { const e = especialidad(r); return (e ? `<tr data-i="${i}" style="--esp:${e[2]}">` : `<tr data-i="${i}">`) + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>"; }).join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
 }
 
@@ -421,8 +431,35 @@ document.addEventListener("mousemove", e => { const t = e.target.closest && e.ta
   tip.innerHTML = t.dataset.tip; tip.classList.add("on");
   tip.style.left = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-10) + "px"; tip.style.top = (e.clientY+16) + "px"; });
 
+// ===== MAPA BAJO LA TARJETA (celular) =====
+let ULT = [], ABIERTA = null;
+const movil = () => matchMedia("(max-width:900px)").matches;
+function mapaTarjeta(r){
+  const ids = new Set(r.f.bl.map(nrm)), cls = id => ids.has(id) ? "r" : "n";
+  const grp = MAPA.b.map(b => { const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>`;
+    return `<g class="bk ${cls(b.id)}${b.perim?" perim":""}">${shape}</g>`; }).join("");
+  const vere = `<g class="bk sw ${cls("EX16")}"><path d="${MAPA.sw}"/></g>`;
+  const labels = MAPA.b.filter(b => ids.has(b.id)).map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
+  const ex = MAPA.ex.map(d => `<path class="mex" d="${d}"/>`).join("");
+  return `<div class="mapw"><svg class="mapsvg" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${vere}${grp}${labels}${gpsSvg()}</svg></div>`;
+}
+function pintarMapaTarjeta(){
+  document.querySelectorAll("tr.mc").forEach(x => x.remove());
+  document.querySelectorAll("tr.abierta").forEach(x => x.classList.remove("abierta"));
+  if(!ABIERTA) return;
+  const i = ULT.indexOf(ABIERTA), tr = i < 0 ? null : document.querySelector(`#tbody tr[data-i="${i}"]`);
+  if(!tr){ ABIERTA = null; return; }
+  tr.classList.add("abierta");
+  const m = document.createElement("tr"); m.className = "mc"; m.innerHTML = `<td>${mapaTarjeta(ABIERTA)}</td>`; tr.after(m);
+}
+$("tbody").addEventListener("click", e => {
+  if(!movil() || e.target.closest("a,button,.mc")) return;
+  const tr = e.target.closest("tr[data-i]"); if(!tr) return;
+  const r = ULT[+tr.dataset.i]; ABIERTA = ABIERTA === r ? null : r; pintarMapaTarjeta();
+});
+
 // ===== UBICACIÓN GPS (UTM 18S → plano) =====
-const GPSCAL = {E0:283297.5142857, N0:8653249.5714286, a:2.58140919, b:0.00693386, tx:1210.10, ty:575.2142857};
+const GPSCAL = {E0:283297.5142857, N0:8653249.5714286, a:2.57918577, b:0.00478010, tx:1212.66968, ty:575.904867};
 function utm(lat,lon){const A=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),r=Math.PI/180,p=lat*r,l=(lon+75)*r;
   const N=A/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,Q=Math.cos(p)*l;
   const M=A*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
@@ -443,7 +480,7 @@ $("gps").onclick = () => {
   if(!navigator.geolocation){ gpsAlerta("Este navegador no permite usar el GPS."); return; }
   $("gps").classList.add("on"); $("mapa").classList.add("mv"); gpsAlerta("Buscando su ubicación… acepte el permiso del navegador.");
   gpsId = navigator.geolocation.watchPosition(p => {
-    GPS = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; mapaNPI();
+    GPS = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; mapaNPI(); pintarMapaTarjeta();
     gpsAlerta(GPS.fuera ? "Su ubicación está fuera del plano de la obra." : "Ubicación activa · precisión ±" + Math.round(GPS.acc) + " m");
   }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; $("gps").classList.remove("on");
     gpsAlerta(err.code === 1 ? "Permiso de ubicación denegado. Actívelo en la configuración del navegador." : "No se pudo obtener la ubicación."); },
