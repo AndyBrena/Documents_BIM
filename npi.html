@@ -61,8 +61,8 @@ span.pl{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:6
 .empty{text-align:center;color:var(--mut);padding:2.5rem 1rem}
 @media(max-width:900px){body{padding:1rem}.tw{max-height:none}.brand h1{font-size:1.25rem}}
 @media(max-width:560px){.brand img{height:36px;padding-right:.8rem}.sels select{flex-basis:calc(50% - .3rem)}.bar .btn{width:100%;justify-content:center}.hero b{font-size:1.6rem}.hero strong{font-size:1.1rem}}
-/* ===== CELULAR: cada fila es una tarjeta ===== */
-@media(max-width:700px){
+/* ===== CADA FILA ES UNA TARJETA (una por fila) ===== */
+@media all{
 .tw{overflow:visible;border:none;background:none}
 table,tbody{display:block;width:100%}
 thead{display:none}
@@ -80,6 +80,8 @@ tbody td.vacio{display:none}
 .pl{padding:.55rem .8rem;font-size:.85rem}
 td.empty{padding:2rem 1rem}
 }
+/* PC: datos alineados en columnas */
+@media(min-width:1100px){tbody{display:block}tbody tr{display:grid;grid-template-columns:2.5rem 5.6rem 4.6rem minmax(0,2.2fr) 4rem minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);column-gap:1rem;row-gap:.2rem;margin-bottom:.7rem;padding:.7rem 1.1rem}tbody tr td[data-k]{grid-row:4;grid-column:span 3}tbody tr td[data-k="ITEM"]{grid-row:1;grid-column:1}tbody tr td[data-k="FECHA"]{grid-row:1;grid-column:2}tbody tr td[data-k="HORA"]{grid-row:1;grid-column:3}tbody tr td[data-k="ESPECIALIDAD"]{grid-row:1;grid-column:4}tbody tr td[data-k="BLOQUE"]{grid-row:1;grid-column:5}tbody tr td[data-k="ENCARGADOC"]{grid-row:1;grid-column:6}tbody tr td[data-k="PISO"]{grid-row:1;grid-column:7}tbody tr td[data-k="SECTOR"]{grid-row:1;grid-column:8}tbody tr td[data-k="EJES"]{grid-row:1;grid-column:9}tbody tr td[data-k="ELEMENTO"]{grid-row:2;grid-column:1/5}tbody tr td[data-k="DESCRIPCION"]{grid-row:2;grid-column:5/-1}tbody tr td[data-k="PLANOAPROBADO"]{grid-row:3;grid-column:1/-1}tbody tr td.empty{grid-column:1/-1}}
 </style>
 </head>
 <body>
