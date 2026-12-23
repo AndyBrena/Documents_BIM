@@ -325,7 +325,17 @@ function actualizar(){
 // ===== INSTALAR COMO APP (el botón aparece solo si el navegador lo permite) =====
 let instalador = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalador = e; $("instalar").hidden = false; });
-$("instalar").onclick = async () => { if(!instalador) return; instalador.prompt(); await instalador.userChoice; instalador = null; $("instalar").hidden = true; };
+const MANUAL = "Abra el menú <b>⋮</b> de Chrome y elija <b>Agregar a pantalla principal</b> o <b>Instalar app</b>.";
+$("instalar").onclick = async () => {
+  if(!instalador){ aviso(MANUAL, true); return; }
+  const espera = setTimeout(() => aviso("¿No apareció la ventana de instalación? " + MANUAL, true), 2500);
+  try{
+    await instalador.prompt();
+    const r = await instalador.userChoice; clearTimeout(espera);
+    aviso(r.outcome === "accepted" ? "Instalando… busque el ícono <b>NPI</b> en la pantalla de inicio o en el cajón de aplicaciones." : "Instalación no realizada. " + MANUAL, true);
+  }catch(e){ clearTimeout(espera); aviso("El navegador no abrió la instalación. " + MANUAL, true); }
+  instalador = null; $("instalar").hidden = true;
+};
 window.addEventListener("appinstalled", () => { $("instalar").hidden = true; });
 
 cargarRemoto();
