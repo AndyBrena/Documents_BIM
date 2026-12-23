@@ -139,12 +139,10 @@ tbody td[data-k="PLANOAPROBADO"]{flex:1 1 100%}
 .top .bar .btn{margin-left:auto}
 }
 @media(max-width:900px){#mapa.mv{display:flex;margin-bottom:1rem}.top .tr{contain:none}}
-#gps.on{background:#2563eb;color:#fff}
 /* GPS solo en celular; mapa bajo la tarjeta */
-#gps{display:none}
 tr.mc{display:none}
 @media(max-width:900px){
-#gps{display:inline-flex}
+#mapa{display:flex;margin-bottom:1rem}
 tbody tr[data-i]{cursor:pointer}
 tbody tr.mc{display:block;padding:.4rem;background:#fff;border:1px solid var(--bd);border-radius:10px;margin:-.4rem 0 .8rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
 tbody tr.mc td{display:block;padding:0}
@@ -165,7 +163,6 @@ tbody tr[data-i].abierta{border-color:#ef4444}
     <div class="acts">
       <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
-      <button class="btn" id="gps"><i class="fa-solid fa-location-crosshairs"></i> Mi ubicación</button>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
@@ -475,17 +472,14 @@ function gpsSvg(){
   return `<g style="pointer-events:none"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${ra.toFixed(0)}" fill="rgba(37,99,235,.15)" stroke="rgba(37,99,235,.5)" stroke-width="3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" fill="#2563eb" stroke="#fff" stroke-width="7"/></g>`;
 }
 function gpsAlerta(t){ aviso(t, true); }
-$("gps").onclick = () => {
-  if(gpsId !== null){ navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; $("gps").classList.remove("on"); $("mapa").classList.remove("mv"); aviso(""); mapaNPI(); return; }
-  if(!navigator.geolocation){ gpsAlerta("Este navegador no permite usar el GPS."); return; }
-  $("gps").classList.add("on"); $("mapa").classList.add("mv"); gpsAlerta("Buscando su ubicación… acepte el permiso del navegador.");
+function iniciarGPS(){
+  if(gpsId !== null || !navigator.geolocation) return;
   gpsId = navigator.geolocation.watchPosition(p => {
     GPS = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; mapaNPI(); pintarMapaTarjeta();
-    gpsAlerta(GPS.fuera ? "Su ubicación está fuera del plano de la obra." : "Ubicación activa · precisión ±" + Math.round(GPS.acc) + " m");
-  }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; $("gps").classList.remove("on");
-    gpsAlerta(err.code === 1 ? "Permiso de ubicación denegado. Actívelo en la configuración del navegador." : "No se pudo obtener la ubicación."); },
+  }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; },
     {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
-};
+}
+iniciarGPS();
 
 cargarRemoto();
 </script>
