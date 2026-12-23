@@ -455,7 +455,7 @@ $("tbody").addEventListener("click", e => {
 });
 
 // ===== UBICACIÓN GPS (UTM 18S → plano) =====
-const GPSCAL = {E0:283297.5142857, N0:8653249.5714286, a:2.57918577, b:0.00478010, tx:1212.66968, ty:575.904867};
+const GPSCAL = {E0:283297.5142857, N0:8653249.5714286, a:2.57873635, b:0.00494074, tx:1212.23785, ty:575.601114};
 function utm(lat,lon){const A=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),r=Math.PI/180,p=lat*r,l=(lon+75)*r;
   const N=A/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,Q=Math.cos(p)*l;
   const M=A*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
