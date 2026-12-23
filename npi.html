@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a5293">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>NPI | SupervisionWeb</title>
 <link rel="icon" type="image/webp" href="cesel_logotipo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -101,6 +104,7 @@ tbody tr td{border-color:rgba(15,23,42,.08)}
     </div>
     <div class="acts">
       <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
+      <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
@@ -317,6 +321,12 @@ function actualizar(){
   $("tbody").innerHTML = cur.length ? cur.map(r => { const e = especialidad(r); return (e ? `<tr style="--esp:${e[2]}">` : "<tr>") + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>"; }).join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
 }
+
+// ===== INSTALAR COMO APP (el botón aparece solo si el navegador lo permite) =====
+let instalador = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalador = e; $("instalar").hidden = false; });
+$("instalar").onclick = async () => { if(!instalador) return; instalador.prompt(); await instalador.userChoice; instalador = null; $("instalar").hidden = true; };
+window.addEventListener("appinstalled", () => { $("instalar").hidden = true; });
 
 cargarRemoto();
 </script>
