@@ -132,13 +132,12 @@ tbody td[data-k="PLANOAPROBADO"]{flex:1 1 100%}
 #ley .ley span{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:600;color:var(--tx)}
 #ley .ley em{width:.8rem;height:.8rem;border-radius:3px;border:1px solid rgba(15,23,42,.3)}
 @media(min-width:901px){
-.top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(470px,auto)}
-.top .search{flex:1 1 100%}
-.top .sels{flex:1 1 100%}
-.top .sels select{flex:1 1 calc(50% - .3rem)}
-.top .bar .btn{margin-left:auto}
+.top{display:block}
+.top .tl .bar{margin-bottom:1rem}
+.top .tr{height:440px;contain:none}
+#ley{display:none}
 }
-@media(max-width:900px){#mapa.mv{display:flex;margin-bottom:1rem}.top .tr{contain:none}}
+@media(max-width:900px){.hero .ley{display:none}#mapa.mv{display:flex;margin-bottom:1rem}.top .tr{contain:none}}
 /* GPS solo en celular; mapa bajo la tarjeta */
 tr.mc{display:none}
 @media(max-width:900px){
@@ -370,7 +369,7 @@ function chipsPlanos(r){
 }
 function actualizar(){
   const cur = filtrar();
-    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong></div>`;
+    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
   mapaNPI(); ULT = cur; pintarMapaTarjeta();
@@ -479,7 +478,7 @@ function iniciarGPS(){
   }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; },
     {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
-iniciarGPS();
+if(movil()) iniciarGPS();
 
 cargarRemoto();
 </script>
