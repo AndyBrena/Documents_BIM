@@ -106,7 +106,7 @@ tbody tr td{border-color:rgba(15,23,42,.08)}
 .mapsvg.has-sel .bk:not(.on) path,.mapsvg.has-sel .bk:not(.on) circle{opacity:.4}
 .bk.perim path{fill:none;stroke-width:7}.bk.perim.r path{stroke:#1a5293}.bk.perim.n path{stroke:#94a3b8}
 .bk.perim path.hit{stroke:transparent;stroke-width:34}.bk.perim.on path:not(.hit){stroke:#f59e0b}
-.mlb{font:700 21px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.mlb{font:700 34px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:8px;stroke-linejoin:round}
 .bk.r+.x{}.mex{fill:#eceff3;stroke:#fca5a5;stroke-width:2;stroke-dasharray:7 5}
 .bk.sw path{stroke:none;fill-rule:evenodd}.bk.sw.n path{fill:#d5deec}.bk.sw.r path{fill:#93b4dd}.bk.sw.on path{stroke:#f59e0b;stroke-width:2}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#1e293b;color:#fff;padding:.45rem .7rem;border-radius:8px;font-size:.78rem;line-height:1.4;opacity:0;transition:opacity .12s;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.25)}#tip.on{opacity:1}
@@ -408,7 +408,7 @@ function mapaNPI(){
     return `<g class="bk ${cls(b.id)}${on?" on":""}${b.perim?" perim":""}" ${o ? `data-bl="${esc(o.code)}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`; }).join("");
   const so = m.EX16, son = sel.includes("EX16");
   const vere = `<g class="bk sw ${cls("EX16")}${son?" on":""}" ${so ? `data-bl="${esc(so.code)}"` : ""} data-tip="${esc("<b>EX16 · Veredas y alamedas</b><br>" + (so ? so.n + " ítems NPI" : "sin ítems NPI"))}"><path d="${MAPA.sw}"/></g>`;
-  const labels = MAPA.b.map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
+  const labels = MAPA.b.filter(b => m[b.id]).map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
   $("mapa").innerHTML = `<div class="mt">Plano de bloques<span>${tot} ítem${tot===1?"":"s"} · clic para filtrar</span></div><div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${vere}${grp}${labels}</svg></div>`;
 }
