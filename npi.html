@@ -147,6 +147,26 @@ tbody tr.mc{display:block;padding:.4rem;background:#fff;border:1px solid var(--b
 tbody tr.mc td{display:block;padding:0}
 tbody tr[data-i].abierta{border-color:#ef4444}
 }
+/* ventana de rutas */
+.mo{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:1.5rem 1rem;overflow:auto}
+.mo.on{display:flex}
+.md{background:#fff;border-radius:14px;width:100%;max-width:1000px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.3rem;border-bottom:1px solid var(--bd)}
+.mh b{font-size:1.15rem;color:#1a4175}.ms{font-size:.8rem;color:var(--mut)}
+.mb{padding:1rem 1.3rem}
+.rbar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin-bottom:.8rem}
+.rbar label{font-weight:700;font-size:.85rem;color:#334155}
+.rbar select{padding:.55rem .7rem;border:1px solid var(--bd);border-radius:6px;background:#f8fafc;font-size:.9rem;min-width:130px}
+#rinfo{font-size:.92rem;font-weight:600;color:#1a4175;flex:1 1 220px}
+#rinfo.err{color:#b91c1c}
+.rley{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;font-size:.78rem;color:#334155;margin-top:.6rem;align-items:center}
+.rley span{display:inline-flex;align-items:center;gap:.35rem}.rley i{width:16px;height:5px;border-radius:3px;display:inline-block}
+#rhint{color:var(--mut);margin-left:auto}
+#rmapa .mapw svg{height:auto;max-height:68vh}
+#rmapa .bk[data-b]{cursor:pointer}
+.mlb2{font:700 24px system-ui,sans-serif;fill:#0f172a;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+#gps{display:none}#gps.on{background:#2563eb;color:#fff}
+@media(max-width:900px){#gps{display:inline-flex}}
 </style>
 </head>
 <body>
@@ -161,6 +181,8 @@ tbody tr[data-i].abierta{border-color:#ef4444}
     </div>
     <div class="acts">
       <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
+      <button class="btn" id="gps"><i class="fa-solid fa-location-crosshairs"></i> Mi ubicación</button>
+      <button class="btn" id="rutas"><i class="fa-solid fa-route"></i> Rutas</button>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
@@ -180,6 +202,13 @@ tbody tr[data-i].abierta{border-color:#ef4444}
   </div>
   <div class="card tr" id="mapa"></div></div>
 <div id="tip"></div>
+<div class="mo" id="mo"><div class="md">
+  <div class="mh"><div><b>Rutas · Cómo llegar</b><div class="ms" id="rsub">EOPNP - SUPERVISIÓN</div></div><button class="btn" id="rcerrar"><i class="fa-solid fa-xmark"></i> Cerrar</button></div>
+  <div class="mb">
+    <div class="rbar"><label for="rbl">Destino</label><select id="rbl"></select><div id="rinfo"></div></div>
+    <div id="rmapa"></div>
+    <div class="rley"><span><i style="background:#38bdf8"></i>Tramo transitable</span><span><i style="background:#ef4444"></i>Tramo bloqueado</span><span><i style="background:#f59e0b"></i>Ruta</span><span id="rhint"></span></div>
+  </div></div></div>
   <div class="rh"><b id="count"></b></div>
   <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 </div>
@@ -471,14 +500,118 @@ function gpsSvg(){
   return `<g style="pointer-events:none"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${ra.toFixed(0)}" fill="rgba(37,99,235,.15)" stroke="rgba(37,99,235,.5)" stroke-width="3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" fill="#2563eb" stroke="#fff" stroke-width="7"/></g>`;
 }
 function gpsAlerta(t){ aviso(t, true); }
+function detenerGPS(){ if(gpsId !== null) navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; $("gps").classList.remove("on"); mapaNPI(); pintarMapaTarjeta(); if(typeof actualizarRutas === "function") actualizarRutas(); }
 function iniciarGPS(){
-  if(gpsId !== null || !navigator.geolocation) return;
+  if(gpsId !== null) return;
+  if(!navigator.geolocation){ aviso("Este navegador no permite usar el GPS.", true); return; }
+  $("gps").classList.add("on"); aviso("Buscando su ubicación… acepte el permiso del navegador.", true);
   gpsId = navigator.geolocation.watchPosition(p => {
-    GPS = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; mapaNPI(); pintarMapaTarjeta();
-  }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; },
+    GPS = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}; mapaNPI(); pintarMapaTarjeta(); if(typeof actualizarRutas === "function") actualizarRutas();
+    aviso(GPS.fuera ? "Su ubicación está fuera del plano de la obra." : "Ubicación activa · precisión ±" + Math.round(GPS.acc) + " m", true);
+  }, err => { navigator.geolocation.clearWatch(gpsId); gpsId = null; GPS = null; $("gps").classList.remove("on");
+    aviso(err.code === 1 ? "Permiso de ubicación denegado. Actívelo en la configuración del navegador." : "No se pudo obtener la ubicación.", true); },
     {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
-if(movil()) iniciarGPS();
+$("gps").onclick = () => { if(gpsId !== null){ detenerGPS(); aviso(""); } else iniciarGPS(); };
+// ===== RUTAS (red de veredas) =====
+const RED = {"nodes":{"L34":[2153.9,222.1],"L33":[2083.4,339.0],"L31":[1942.4,452.2],"L27":[1758.6,506.0],"L04":[981.4,550.5],"L19":[1378.4,554.2],"L32":[1927.6,570.9],"L16":[1265.2,582.0],"L06":[1053.7,613.6],"L25":[1614.2,639.4],"L30":[1857.1,654.4],"L01":[660.4,661.8],"L11":[1113.1,661.8],"L03":[825.5,669.4],"L13":[1231.8,730.5],"L28":[1758.7,775.0],"L26":[1667.8,778.7],"L21":[1417.4,801.0],"L07":[1072.3,832.5],"L02":[792.1,878.9],"L29":[1825.5,897.4],"L20":[1337.6,901.2],"L08":[1087.1,906.7],"L24":[1558.4,913.2],"L05":[965.3,967.4],"L17":[1270.8,979.1],"L09":[1025.9,982.8],"L14":[1202.1,1066.3],"L10":[1048.1,1084.8],"L22":[1395.1,1127.5],"L12":[1124.2,1147.9],"L18":[1313.5,1224.0],"L15":[1231.8,1233.3],"L23":[1448.9,1387.2],"C20":[1971.2,466.1],"C21":[1947.0,503.2],"C19":[1726.3,816.7],"C02":[941.5,523.6],"C01":[711.4,809.3],"C10":[1214.2,540.3],"C12":[1314.4,623.8],"C18":[1572.3,696.1],"C13":[1271.7,688.7],"C05":[1017.5,796.3],"C11":[1195.6,781.5],"C08":[1128.9,863.1],"C17":[1475.8,1017.1],"C03":[889.5,954.0],"C09":[1117.7,863.1],"C07":[1060.2,948.5],"C16":[1410.9,1095.0],"C06":[986.0,1030.1],"C15":[1344.1,1182.2],"C04":[937.8,991.1],"C14":[1279.1,1267.6]},"edges":[["T64","L34","L33",[[2153.9,222.1],[2136.3,267.6],[2091.7,323.2],[2083.4,339.0]]],["T63","L33","C20",[[2083.4,339.0],[2067.6,352.9],[1987.9,453.1],[1971.2,466.1]]],["T59","L31","C20",[[1942.4,452.2],[1958.2,456.8],[1971.2,466.1]]],["T60","C20","C21",[[1971.2,466.1],[1967.4,477.2],[1947.0,503.2]]],["T57","C21","L27",[[1947.0,503.2],[1935.9,501.3],[1856.1,436.4],[1845.0,436.4],[1778.2,493.9],[1765.2,499.5],[1758.6,506.0]]],["T61","C21","L32",[[1947.0,503.2],[1948.9,510.6],[1958.2,519.9],[1958.2,527.3],[1927.6,570.9]]],["T62","L32","L30",[[1927.6,570.9],[1908.1,590.4],[1857.1,654.4]]],["T58","L30","L28",[[1857.1,654.4],[1758.7,775.0]]],["T54","L28","C19",[[1758.7,775.0],[1726.3,816.7]]],["T07","C02","L04",[[941.5,523.6],[950.7,529.2],[965.6,542.2],[974.9,544.0],[981.4,550.5]]],["T12","L04","L06",[[981.4,550.5],[997.1,568.1],[1053.7,613.6]]],["T13","L06","L11",[[1053.7,613.6],[1093.6,647.9],[1113.1,661.8]]],["T04","C02","L03",[[941.5,523.6],[825.5,669.4]]],["T01","L03","C01",[[825.5,669.4],[711.4,809.3]]],["T30","C10","L19",[[1214.2,540.3],[1217.9,529.2],[1256.9,480.9],[1266.1,480.9],[1364.5,545.9],[1371.9,547.7],[1378.4,554.2]]],["T23","C10","L11",[[1214.2,540.3],[1204.9,545.9],[1123.3,651.6],[1113.1,661.8]]],["T31","C10","L16",[[1214.2,540.3],[1265.2,582.0]]],["T32","L16","C12",[[1265.2,582.0],[1314.4,623.8]]],["T47","L19","C18",[[1378.4,554.2],[1388.6,560.7],[1561.1,694.3],[1572.3,696.1]]],["T40","L19","C12",[[1378.4,554.2],[1323.7,620.1],[1314.4,623.8]]],["T33","C12","C13",[[1314.4,623.8],[1307.0,640.5],[1273.6,679.4],[1271.7,688.7]]],["T51","L25","C18",[[1614.2,639.4],[1607.5,653.5],[1572.3,696.1]]],["T14","L11","C05",[[1113.1,661.8],[1104.7,679.4],[1019.4,787.1],[1017.5,796.3]]],["T02","L01","C01",[[660.4,661.8],[665.0,775.9],[700.3,805.6],[711.4,809.3]]],["T34","C13","L13",[[1271.7,688.7],[1258.7,698.0],[1231.8,730.5]]],["T24","L13","C11",[[1231.8,730.5],[1201.2,768.5],[1195.6,781.5]]],["T41","C13","L21",[[1271.7,688.7],[1417.4,801.0]]],["T48","L21","L24",[[1417.4,801.0],[1511.0,878.0],[1558.4,913.2]]],["T52","C18","L26",[[1572.3,696.1],[1577.8,707.3],[1650.2,761.1],[1665.0,775.9],[1667.8,778.7]]],["T55","L26","C19",[[1667.8,778.7],[1679.9,785.2],[1717.0,814.9],[1726.3,816.7]]],["T53","L26","L24",[[1667.8,778.7],[1659.5,792.6],[1572.3,902.1],[1558.4,913.2]]],["T25","C11","C08",[[1195.6,781.5],[1190.1,783.3],[1134.4,850.1],[1128.9,863.1]]],["T35","C11","L20",[[1195.6,781.5],[1337.6,901.2]]],["T42","L20","C17",[[1337.6,901.2],[1475.8,1017.1]]],["T08","C05","C03",[[1017.5,796.3],[1004.5,805.6],[889.5,954.0]]],["T15","C05","L07",[[1017.5,796.3],[1072.3,832.5]]],["T16","L07","C09",[[1072.3,832.5],[1117.7,863.1]]],["T03","C01","L02",[[711.4,809.3],[718.8,820.5],[792.1,878.9]]],["T05","L02","C03",[[792.1,878.9],[874.7,946.6],[889.5,954.0]]],["T56","C19","L29",[[1726.3,816.7],[1733.7,827.9],[1825.5,897.4]]],["T26","C09","C08",[[1117.7,863.1],[1128.9,863.1]]],["T17","C09","L08",[[1117.7,863.1],[1115.9,874.3],[1087.1,906.7]]],["T18","L08","C07",[[1087.1,906.7],[1062.1,939.2],[1060.2,948.5]]],["T27","C08","L17",[[1128.9,863.1],[1270.8,979.1]]],["T43","L17","C16",[[1270.8,979.1],[1410.9,1095.0]]],["T49","L24","C17",[[1558.4,913.2],[1550.0,929.9],[1485.1,1011.5],[1475.8,1017.1]]],["T19","C07","L09",[[1060.2,948.5],[1054.6,950.3],[1025.9,982.8]]],["T20","L09","C06",[[1025.9,982.8],[995.3,1022.7],[986.0,1030.1]]],["T28","C07","L14",[[1060.2,948.5],[1202.1,1066.3]]],["T36","L14","C15",[[1202.1,1066.3],[1344.1,1182.2]]],["T09","C03","C04",[[889.5,954.0],[893.2,961.5],[922.9,985.6],[937.8,991.1]]],["T10","L05","C04",[[965.3,967.4],[937.8,991.1]]],["T11","C04","C06",[[937.8,991.1],[939.6,998.6],[976.7,1028.2],[986.0,1030.1]]],["T50","C17","C16",[[1475.8,1017.1],[1470.2,1030.1],[1416.4,1095.0],[1410.9,1095.0]]],["T21","C06","L10",[[986.0,1030.1],[989.7,1039.4],[1048.1,1084.8]]],["T22","L10","L12",[[1048.1,1084.8],[1124.2,1147.9]]],["T29","L12","L15",[[1124.2,1147.9],[1231.8,1233.3]]],["T39","L15","C14",[[1231.8,1233.3],[1269.9,1265.7],[1279.1,1267.6]]],["T44","C16","L22",[[1410.9,1095.0],[1410.9,1102.5],[1395.1,1127.5]]],["T45","L22","C15",[[1395.1,1127.5],[1383.0,1137.7],[1355.2,1174.8],[1344.1,1182.2]]],["T37","C15","L18",[[1344.1,1182.2],[1340.4,1193.4],[1313.5,1224.0]]],["T38","L18","C14",[[1313.5,1224.0],[1279.1,1267.6]]],["T46","C14","L23",[[1279.1,1267.6],[1290.3,1321.4],[1409.0,1416.0],[1423.8,1416.0],[1448.9,1387.2]]]],"land":{"EX8":["L34"],"EX7":["L34"],"EX6":["L34"],"EX9":["L34"],"B20":["L33"],"B21":["L31"],"B27":["L16","L19"],"B25":["L25","L19","L27"],"B23":["L19"],"EX11A":["L31"],"B19":["L04"],"B18":["L16"],"B22":["L27","L25"],"B26":["L06"],"EX10":["L30","L32"],"B33":["L19"],"EX11B":["L32"],"B1":["L03"],"B24":["L01"],"EX4":["L11"],"B2":["L16","L13","L07"],"B15":["L30"],"EX1":["L03"],"B14A":["L28"],"B17":["L21"],"EX14":["L34","L31","L04"],"EX2":["L07"],"B16":["L28","L29"],"EX5":["L21","L20"],"B28":["L29","L28"],"B3":["L07","L09","L08"],"B5A":["L20","L17"],"B6":["L24"],"B14B":["L29"],"EX3":["L02"],"B34":["L09"],"OEG":["L15","L04","L18"],"B30":["L09"],"B5B":["L17","L14"],"B31":["L02","L05","L09"],"B4":["L14"],"B11":["L10"],"B7":["L22"],"B8":["L29","L23"],"B12":["L12"],"B32":["L22"],"B13":["L12"],"B9":["L18"],"B10":["L15"],"EX12":["L23"]}};
+const RED_EXCEL = "Red_de_rutas_NPI.xlsx", VEL = 72;  // m por minuto a pie
+let BLOQ = new Set(), RUTA_ORIGEN = null, RUTA_DEST = "", REDOK = null;
+const dist2 = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const plen = pl => pl.reduce((s,p,i) => i ? s + dist2(pl[i-1],p) : 0, 0) / GPSM;
+const GPSM = Math.hypot(GPSCAL.a, GPSCAL.b);   // unidades del plano por metro
+async function cargarRed(){
+  try{
+    const r = await fetch(RED_EXCEL + "?v=" + Date.now()); if(!r.ok) throw 0;
+    const wb = XLSX.read(new Uint8Array(await r.arrayBuffer()), {type:"array"}), ws = wb.Sheets["Tramos"];
+    BLOQ = new Set(XLSX.utils.sheet_to_json(ws).filter(x => String(x["Estado"]||"").trim().toUpperCase() === "X").map(x => String(x["Tramo"]).trim()));
+    REDOK = true;
+  }catch(e){ BLOQ = new Set(); REDOK = false; }
+}
+function gpsPlano(){
+  if(!GPS) return null;
+  const c = GPSCAL, [E,N] = utm(GPS.lat, GPS.lon), e = E-c.E0, n = N-c.N0;
+  return [c.a*e + c.b*n + c.tx, c.b*e - c.a*n + c.ty];
+}
+function proyectar(p, edges){
+  let best = null;
+  edges.forEach(ed => { const pl = ed[3]; let acum = 0;
+    for(let i = 1; i < pl.length; i++){
+      const a = pl[i-1], b = pl[i], dx = b[0]-a[0], dy = b[1]-a[1], l2 = dx*dx + dy*dy || 1e-9;
+      let t = ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / l2; t = Math.max(0, Math.min(1, t));
+      const q = [a[0]+t*dx, a[1]+t*dy], d = dist2(p,q);
+      if(!best || d < best.d) best = {d, q, ed, i, t, antes: acum + Math.hypot(dx,dy)*t};
+      acum += Math.hypot(dx,dy);
+    } });
+  return best;
+}
+function calcularRuta(origen, bloque){
+  const edges = RED.edges.filter(e => !BLOQ.has(e[0]));
+  const pr = proyectar(origen, edges); if(!pr) return null;
+  const adj = {}; const add = (a,b,w,tr,pts) => { (adj[a] ||= []).push({b,w,tr,pts}); };
+  edges.forEach(([t,a,b,pl]) => { const w = plen(pl); add(a,b,w,t,pl); add(b,a,w,t,pl.slice().reverse()); });
+  const pl = pr.ed[3], tot = pl.reduce((s,p,i) => i ? s + Math.hypot(p[0]-pl[i-1][0], p[1]-pl[i-1][1]) : 0, 0);
+  const ptsA = pl.slice(0, pr.i).concat([pr.q]).reverse().reverse();   // origen->inicio (invertido abajo)
+  const toA = pl.slice(0, pr.i).concat([pr.q]).reverse(), toB = [pr.q].concat(pl.slice(pr.i));
+  const dist = {"@": 0}, prev = {}, cola = new Set(["@"]);
+  const wA = pr.antes / GPSM, wB = (tot - pr.antes) / GPSM;
+  (adj["@"] ||= []).push({b:pr.ed[1], w:wA, tr:pr.ed[0], pts:toA}, {b:pr.ed[2], w:wB, tr:pr.ed[0], pts:toB});
+  while(cola.size){
+    let u = null; cola.forEach(k => { if(u === null || dist[k] < dist[u]) u = k; }); cola.delete(u);
+    (adj[u] || []).forEach(({b,w,tr,pts}) => { const nd = dist[u] + w; if(dist[b] === undefined || nd < dist[b] - 1e-9){ dist[b] = nd; prev[b] = {u,tr,pts}; cola.add(b); } });
+  }
+  let mejor = null;
+  (RED.land[bloque] || []).forEach(l => { if(dist[l] !== undefined && (!mejor || dist[l] < dist[mejor])) mejor = l; });
+  if(!mejor) return {sin:true, dOrigen: pr.d / GPSM};
+  const pts = [], trs = []; let k = mejor;
+  while(k !== "@"){ const p = prev[k]; pts.unshift(...p.pts); trs.unshift(p.tr); k = p.u; }
+  return {m: dist[mejor], pts: [origen, ...pts], trs: [...new Set(trs)], dOrigen: pr.d / GPSM, llegada: mejor};
+}
+function mapaRutas(ruta){
+  const sel = RUTA_DEST, ids = new Set(sel ? [sel] : []);
+  const grp = MAPA.b.map(b => { const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>`;
+    return `<g class="bk ${ids.has(b.id) ? "r" : "n"}${b.perim?" perim":""}" data-b="${b.id}">${shape}</g>`; }).join("");
+  const labels = MAPA.b.map(b => `<text class="mlb2" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
+  const ex = MAPA.ex.map(d => `<path class="mex" d="${d}"/>`).join("");
+  const net = RED.edges.map(([t,a,b,pl]) => `<polyline points="${pl.map(p => p.join(",")).join(" ")}" fill="none" stroke="${BLOQ.has(t) ? "#ef4444" : "#38bdf8"}" stroke-width="${BLOQ.has(t) ? 9 : 5}" ${BLOQ.has(t) ? 'stroke-dasharray="14 8"' : ""} stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const rt = ruta && ruta.pts ? `<polyline points="${ruta.pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${ruta.pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  const pin = RUTA_ORIGEN ? `<g transform="translate(${RUTA_ORIGEN[0].toFixed(1)},${RUTA_ORIGEN[1].toFixed(1)})" style="pointer-events:none"><path d="M0 0C-10-14-26-28-26-46A26 26 0 1 1 26-46C26-28 10-14 0 0Z" fill="#2563eb" stroke="#fff" stroke-width="5"/><circle cx="0" cy="-46" r="10" fill="#fff"/></g>` : "";
+  $("rmapa").innerHTML = `<div class="mapw"><svg id="rsvg" class="mapsvg" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}<g class="bk sw n"><path d="${MAPA.sw}"/></g>${grp}${net}${rt}${labels}${pin}</svg></div>`;
+}
+function actualizarRutas(){
+  if(!$("mo").classList.contains("on")) return;
+  const g = gpsPlano(); if(g && !RUTA_MANUAL) RUTA_ORIGEN = g;
+  let ruta = null, info = "", err = false;
+  if(RUTA_DEST && RUTA_ORIGEN){ ruta = calcularRuta(RUTA_ORIGEN, RUTA_DEST);
+    if(!ruta || ruta.sin){ info = "No hay ruta disponible: hay tramos bloqueados o el destino no está conectado."; err = true; }
+    else info = `${esc(lab(RUTA_DEST))}: ${Math.round(ruta.m)} m · ≈ ${Math.max(1, Math.round(ruta.m / VEL))} min · tramos: ${ruta.trs.join(", ")}` + (ruta.dOrigen > 40 ? " · (está a " + Math.round(ruta.dOrigen) + " m de la vereda más cercana)" : ""); }
+  else if(!RUTA_ORIGEN) info = "Toque el plano para indicar dónde está.";
+  else if(!RUTA_DEST) info = "Elija un bloque de destino.";
+  $("rinfo").textContent = info.replace(/&[a-z]+;/g, ""); $("rinfo").className = err ? "err" : "";
+  $("rhint").textContent = REDOK === false ? "No se encontró " + RED_EXCEL + ": se asumen todos los tramos OK" : (BLOQ.size ? BLOQ.size + " tramo(s) bloqueado(s)" : "");
+  mapaRutas(ruta);
+}
+let RUTA_MANUAL = false;
+function abrirRutas(){
+  const sel = $("rbl"), ids = MAPA.b.map(b => b.id).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
+  sel.innerHTML = `<option value="">— elegir bloque —</option>` + ids.map(i => `<option value="${i}">${esc(lab(i))}</option>`).join("");
+  const pre = F.bl ? nrm(F.bl) : ""; RUTA_DEST = ids.includes(pre) ? pre : ""; sel.value = RUTA_DEST;
+  $("mo").classList.add("on"); document.body.style.overflow = "hidden"; actualizarRutas();
+  cargarRed().then(actualizarRutas);
+}
+$("rutas").onclick = abrirRutas;
+$("rcerrar").onclick = () => { $("mo").classList.remove("on"); document.body.style.overflow = ""; };
+$("mo").addEventListener("click", e => { if(e.target === $("mo")) $("rcerrar").onclick(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("mo").classList.contains("on")) $("rcerrar").onclick(); });
+$("rbl").onchange = e => { RUTA_DEST = e.target.value; actualizarRutas(); };
+$("rmapa").addEventListener("click", e => {
+  const g = e.target.closest("[data-b]");
+  if(g){ RUTA_DEST = g.dataset.b; $("rbl").value = RUTA_DEST; actualizarRutas(); return; }
+  const svg = $("rsvg"); if(!svg) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse()); RUTA_ORIGEN = [q.x, q.y]; RUTA_MANUAL = true; actualizarRutas();
+});
+
 
 cargarRemoto();
 </script>
