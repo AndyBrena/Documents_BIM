@@ -61,6 +61,25 @@ span.pl{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:6
 .empty{text-align:center;color:var(--mut);padding:2.5rem 1rem}
 @media(max-width:900px){body{padding:1rem}.tw{max-height:none}.brand h1{font-size:1.25rem}}
 @media(max-width:560px){.brand img{height:36px;padding-right:.8rem}.sels select{flex-basis:calc(50% - .3rem)}.bar .btn{width:100%;justify-content:center}.hero b{font-size:1.6rem}.hero strong{font-size:1.1rem}}
+/* ===== CELULAR: cada fila es una tarjeta ===== */
+@media(max-width:700px){
+.tw{overflow:visible;border:none;background:none}
+table,tbody{display:block;width:100%}
+thead{display:none}
+tbody tr{display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem;box-shadow:0 4px 15px rgba(0,0,0,.04)}
+tr:hover td{background:none}
+tbody td{display:block;flex:1 1 100%;min-width:0;border:none;padding:.3rem 0;white-space:normal;overflow-wrap:anywhere}
+tbody td.nw{white-space:normal}
+tbody td[data-l]::before{content:attr(data-l);display:block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+td.wd{min-width:0}
+td[data-k="ITEM"],td[data-k="FECHA"],td[data-k="HORA"],td[data-k="BLOQUE"],td[data-k="PISO"],td[data-k="SECTOR"]{flex:1 1 33%}
+td[data-k="DESCRIPCION"]{font-weight:600}
+td[data-k="PLANOAPROBADO"]{order:1;border-top:1px solid #eef2f6;margin-top:.4rem;padding-top:.6rem}
+tbody td.vacio{display:none}
+.pls{margin-top:.25rem;gap:.45rem}
+.pl{padding:.55rem .8rem;font-size:.85rem}
+td.empty{padding:2rem 1rem}
+}
 </style>
 </head>
 <body>
@@ -268,10 +287,11 @@ function actualizar(){
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
   document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
   const celda = (r, k, i) => {
-    if(k.key === "PLANOAPROBADO") return `<td><div class="pls">${chipsPlanos(r)}</div></td>`;
+    const d = `data-l="${esc(k.name)}" data-k="${k.key}"`;
+    if(k.key === "PLANOAPROBADO") return `<td ${d}${r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${chipsPlanos(r)}</div></td>`;
     const v = r.cells[i];
-    if(k.key === "BLOQUE") return `<td class="tag nw">${v ? `<b>${esc(v)}</b>` : ""}</td>`;
-    return `<td class="${k.key === "DESCRIPCION" ? "wd" : "nw"}">${esc(v)}</td>`;
+    if(k.key === "BLOQUE") return `<td ${d} class="tag nw${v ? "" : " vacio"}">${v ? `<b>${esc(v)}</b>` : ""}</td>`;
+    return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
   };
   $("tbody").innerHTML = cur.length ? cur.map(r => "<tr>" + COLS.map((k,i) => celda(r,k,i)).join("") + "</tr>").join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
