@@ -124,6 +124,8 @@ tbody td[data-k="DESCRIPCION"]{flex:1 1 55%}
 tbody td[data-k="PLANOAPROBADO"]{flex:1 1 100%}
 .top{grid-template-columns:minmax(0,1fr) 300px}
 }
+/* el plano toma la altura del banner+filtros (no la estira) */
+@media(min-width:901px){.top{grid-auto-rows:minmax(250px,auto)}.tr{contain:size;min-height:0;overflow:hidden}.tr .mapw{flex:1;min-height:0}.tr .mapw svg{height:100%;width:100%}}
 </style>
 </head>
 <body>
