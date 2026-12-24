@@ -431,7 +431,7 @@ function seguimiento(r){
 const CAMPOS = ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"];
 const partes = t => String(t || "").split(",").map(norm).filter(Boolean);
 const cruza = (a, b) => { const x = partes(a), y = partes(b); return x.length ? x.some(v => y.includes(v)) : !y.length; };
-const orden = f => String(f).split("/").reverse().join("");
+const abc = (a, b) => String(a || "").trim().localeCompare(String(b || "").trim(), "es", {numeric:true, sensitivity:"base"});
 function verHistorial(a){
   const base = rows.find(x => clave(x) === a); if(!base) return;
   const mapa = new Map();
@@ -440,8 +440,8 @@ function verHistorial(a){
   const bl = valor(base,"BLOQUE"), pi = valor(base,"PISO"), se = valor(base,"SECTOR");
   const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
     .map(([id,d]) => [id, d, cruza(se, d.SECTOR)])
-    // primero el sector de la tarjeta; dentro de cada grupo, lo más reciente
-    .sort((p,q) => q[2] - p[2] || orden(q[1].FECHA).localeCompare(orden(p[1].FECHA)));
+    // primero el sector de la tarjeta; dentro de cada grupo, por ejes y luego por descripción
+    .sort((p,q) => q[2] - p[2] || abc(p[1].EJES, q[1].EJES) || abc(p[1].DESCRIPCION, q[1].DESCRIPCION));
   $("htit").textContent = [bl, pi].filter(Boolean).join(" · ") + ` (${lista.length})`;
   $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const h = (CHECKS[id] || {}).HECHO;
     const titulo = !i || mismo !== lista[i-1][2] ? `<h4 class="hg">${mismo ? esc(se || "Sin sector") : "Otros sectores"}</h4>` : "";
