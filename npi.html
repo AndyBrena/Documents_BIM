@@ -113,6 +113,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .mini small{color:var(--mut)}
 .ver{display:inline-block;margin-top:.3rem;border-radius:5px;padding:.1rem .45rem;font-weight:700;font-size:.74rem;background:var(--penbg);color:var(--pen)}
 .mini.ok .ver{background:var(--okbg);color:var(--ok)}
+.hg{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-top:.3rem}
+.mini.mismo{background:#eef4fb}
 </style>
 </head>
 <body>
@@ -347,11 +349,14 @@ function verHistorial(a){
   LISTA.forEach(x => mapa.set(x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))));
   rows.forEach(r => mapa.set(clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))));
   const bl = valor(base,"BLOQUE"), pi = valor(base,"PISO"), se = valor(base,"SECTOR");
-  const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO) && cruza(se, d.SECTOR))
-    .sort((p,q) => orden(q[1].FECHA).localeCompare(orden(p[1].FECHA)));
-  $("htit").textContent = [bl, pi, se].filter(Boolean).join(" · ") + ` (${lista.length})`;
-  $("hlist").innerHTML = lista.map(([id,d]) => { const h = (CHECKS[id] || {}).HECHO;
-    return `<article class="mini${h ? " ok" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
+  const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
+    .map(([id,d]) => [id, d, cruza(se, d.SECTOR)])
+    // primero el sector de la tarjeta; dentro de cada grupo, lo más reciente
+    .sort((p,q) => q[2] - p[2] || orden(q[1].FECHA).localeCompare(orden(p[1].FECHA)));
+  $("htit").textContent = [bl, pi].filter(Boolean).join(" · ") + ` (${lista.length})`;
+  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const h = (CHECKS[id] || {}).HECHO;
+    const titulo = !i || mismo !== lista[i-1][2] ? `<h4 class="hg">${mismo ? esc(se || "Sin sector") : "Otros sectores"}</h4>` : "";
+    return titulo + `<article class="mini${h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
   $("hist").showModal(); $("hlist").parentElement.scrollTop = 0;
 }
 $("tbody").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if(b) verHistorial(b.dataset.h); });
