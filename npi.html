@@ -179,7 +179,8 @@ tbody tr td[data-k="SEGUIMIENTO"]{order:2;border-top:1px solid rgba(15,23,42,.08
 .mf{width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);display:block}
 .seg small{color:var(--mut)}
 dialog{margin:auto;border:none;border-radius:10px;padding:1.2rem;width:min(320px,92vw)}
-dialog input{width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
+.np{background:#fde68a;color:#78350f;font-size:.72rem;font-weight:700;padding:.2rem .5rem;border-radius:4px}
+dialog input,dialog select,dialog textarea{font-family:inherit;width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
 dialog::backdrop{background:rgba(15,23,42,.45)}
 .seg{align-items:center}
 .hbtn{margin-left:auto}
@@ -220,6 +221,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="rutas"><i class="fa-solid fa-route"></i> Rutas</button>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
+      <button class="btn" id="nueva"><i class="fa-solid fa-plus"></i> Nueva actividad</button>
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
       <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Reporte</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
@@ -259,6 +261,19 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 </form></dialog>
 
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<dialog id="nva"><form id="fnva">
+  <b id="ntit">Actividad no programada</b>
+  <input id="n_ESPECIALIDAD" placeholder="Especialidad" required list="l_es"><datalist id="l_es"><option value="ARQUITECTURA"><option value="ESTRUCTURA"><option value="INSTALACIONES ELECTRICAS"><option value="COMUNICACIONES"><option value="INSTALACIONES SANITARIAS"><option value="TOPOGRAFIA"></datalist>
+  <input id="n_BLOQUE" placeholder="Bloque (ej. B01)" required list="l_bl"><datalist id="l_bl"></datalist>
+  <input id="n_ENCARGADOC" placeholder="Encargado">
+  <input id="n_PISO" placeholder="Piso (ej. PISO 1)">
+  <input id="n_SECTOR" placeholder="Sector (ej. SECTOR 1)">
+  <input id="n_EJES" placeholder="Ejes">
+  <input id="n_ELEMENTO" placeholder="Elemento">
+  <textarea id="n_DESCRIPCION" placeholder="Descripción" rows="3" required></textarea>
+  <p id="nmsg" style="color:#b91c1c;font-size:.82rem"></p>
+  <div style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" class="btn" id="ncancel">Cancelar</button><button class="btn" id="nok">Guardar</button></div>
+</form></dialog>
 <dialog id="inf">
   <b>Reporte de actividades</b>
   <label for="ini">Fecha de inicio</label><input type="date" id="ini">
@@ -440,7 +455,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFn
 let REG = [];   // filas de la hoja: una por actividad y día
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
-const clave = r => ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
+const clave = r => r.id || ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
 const iso = s => { const m = String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0") : String(s); };
 const corta = s => String(s).slice(0,5);
 // estado de una actividad en un día; la observación se arrastra hasta que se quite
@@ -454,6 +469,8 @@ function seguimiento(r){
   const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes, fotos} = estado(a, f);
   const d = `data-a="${esc(a)}" data-f="${esc(f)}"`;
   return `<td data-k="SEGUIMIENTO"><div class="seg">
+${r.np ? '<span class="np">NO PROGRAMADA</span>' : ""}
+<button type="button" class="btn" data-e="${esc(a)}" data-f="${esc(f)}" title="${r.corr ? "Corregido: " + esc(r.corr) : "Corregir datos"}"><i class="fa-solid fa-pen"></i> ${r.corr ? "Corregido" : "Corregir"}</button>
 <label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
 <label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
 ${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
@@ -512,11 +529,12 @@ async function enviar(datos){
   REG = j.lista || [];
 }
 $("sync").onclick = async () => {
-  if(!rows.length){ aviso("Primero cargue el NPI.", true); return; }
-  if(!confirm(`¿Actualizar el Seguimiento con las ${rows.length} actividades del NPI ${META.npi || ""}?`)) return;
+  const prog = rows.filter(r => !r.np);
+  if(!prog.length){ aviso("Primero cargue el NPI.", true); return; }
+  if(!confirm(`¿Actualizar el Seguimiento con las ${prog.length} actividades del NPI ${META.npi || ""}?`)) return;
   $("sync").disabled = true; aviso("Actualizando Seguimiento…", true);
   try{
-    await enviar({accion:"sync", npi:META.npi || "", filas:rows.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
+    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
     aviso("Seguimiento actualizado.", true); actualizar();
   }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
   $("sync").disabled = false;
@@ -530,6 +548,39 @@ function pedirUsuario(){
   return new Promise(ok => { const d = $("login"); d.returnValue = ""; d.showModal();
     d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
 }
+// ===== ACTIVIDAD NO PROGRAMADA =====
+$("nueva").onclick = () => {
+  if(!COLS.length){ aviso("Primero cargue el NPI.", true); return; }
+  $("l_bl").innerHTML = [...new Set(rows.map(r => valor(r,"BLOQUE")).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join("");
+  abrirForm(null);
+};
+let editando = null;
+function abrirForm(r){
+  editando = r;
+  $("l_bl").innerHTML = [...new Set(rows.map(x => valor(x,"BLOQUE")).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join("");
+  $("fnva").reset(); $("nmsg").textContent = ""; $("ntit").textContent = r ? "Corregir actividad" : "Actividad no programada";
+  if(r) CAMPOS.forEach(k => { const el = $("n_" + k); if(el) el.value = valor(r, k); });
+  $("nva").showModal();
+}
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-e]"); if(!b) return;
+  const r = rows.find(x => clave(x) === b.dataset.e && valor(x,"FECHA") === b.dataset.f); if(r) abrirForm(r); });
+$("ncancel").onclick = () => $("nva").close();
+$("fnva").onsubmit = async e => {
+  e.preventDefault();
+  const u = await pedirUsuario(); if(!u) return; pintarUsuario();
+  const ahora = new Date(), d = Object.fromEntries(CAMPOS.map(k => { const el = $("n_" + k), v = el ? el.value.trim() : ""; return [k, k === "ENCARGADOC" ? v : v.toUpperCase()]; }));
+  d.FECHA = ahora.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"});
+  d.HORA = ahora.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  const act = ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(d[k])).join("|");
+  $("nok").disabled = true; $("nmsg").textContent = "";
+  const r = editando;
+  if(r){ d.FECHA = valor(r,"FECHA"); d.HORA = valor(r,"HORA"); CAMPOS.forEach(k => { const el = $("n_" + k); if(el && el.value.trim() === String(valor(r,k)).trim()) d[k] = valor(r,k); }); }
+  const envio = r ? {accion:"editar", act:clave(r), datos:CAMPOS.map(k => valor(r,k)), nuevos:CAMPOS.map(k => d[k]), npi:META.npi || "", usuario:u.usuario}
+                  : {accion:"nueva", act, datos:CAMPOS.map(k => d[k]), usuario:u.usuario};
+  try{ await enviar(envio); $("nva").close(); actualizar(); aviso(r ? "Corrección guardada." : "Actividad agregada.", true); }
+  catch(err){ $("nmsg").textContent = err.message || "Sin conexión."; }
+  $("nok").disabled = false;
+};
 // ===== FOTOS =====
 let fotoDe = null;
 $("tbody").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; fotoDe = {a:b.dataset.c, f:b.dataset.f}; $("cam").value = ""; $("cam").click(); });
@@ -578,7 +629,33 @@ function chipsPlanos(r){
   if(u.length > p.length) u.slice(p.length).forEach((x,i) => items.push(`<a class="pl" href="${esc(x)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Link ${p.length + i + 1}</a>`));
   return items.join("");
 }
+// actividades no programadas guardadas en la hoja: se suman como tarjetas
+// vuelve a calcular filtros y buscador de una tarjeta
+function preparar(o){
+  FILTROS.forEach(([k,,hk,multi]) => { const i = COLS.findIndex(c => c.key === hk); o.f[k] = i < 0 ? [] : (multi ? dividir(o.cells[i], /\s*,\s*/) : dividir(o.cells[i], /\n/)); });
+  o.txt = (o.cells.join(" ") + " " + o.planos.join(" ") + (o.np ? " no programada" : "")).toLowerCase();
+  return o;
+}
+// aplica las correcciones guardadas en la hoja (el Excel no se modifica)
+function corregir(r){
+  if(!r.orig){ r.orig = r.cells; r.id = clave(r); }
+  const x = REG.find(y => y.id === r.id && iso(y.d[0]) === iso(valor(r,"FECHA")));
+  r.corr = x ? x.c : "";
+  r.cells = r.corr ? COLS.map((c,i) => CAMPOS.includes(c.key) ? x.d[CAMPOS.indexOf(c.key)] : r.orig[i]) : r.orig;
+  return preparar(r);
+}
+function mezclar(){
+  if(!COLS.length) return;
+  const base = rows.filter(r => !r.np).map(corregir), fechas = new Set(base.map(r => iso(valor(r,"FECHA"))));
+  fechas.add(iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})));
+  const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0]))).map((x,n) => {
+    const cells = COLS.map(c => { const i = CAMPOS.indexOf(c.key); return i >= 0 ? x.d[i] : c.key === "ITEM" ? String(base.length + n + 1) : c.key === "PLANOAPROBADO" ? "-" : ""; });
+    return preparar({cells, planos:[], urls:[], np:true, id:x.id, corr:x.c, f:{}});
+  });
+  rows = base.concat(extra); construirFiltros();
+}
 function actualizar(){
+  mezclar();
   const cur = filtrar();
     $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
@@ -587,7 +664,7 @@ function actualizar(){
   document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
   const celda = (r, k, i) => {
     const d = `data-l="${esc(k.name)}" data-k="${k.key}"`;
-    if(k.key === "PLANOAPROBADO") return `<td ${d}${r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${chipsPlanos(r)}</div></td>`;
+    if(k.key === "PLANOAPROBADO") return `<td ${d}${r.np || r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${r.np ? "-" : chipsPlanos(r)}</div></td>`;
     const v = r.cells[i];
     if(k.key === "BLOQUE") return `<td ${d} class="nw${v ? "" : " vacio"}">${esc(v)}</td>`;
     return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
@@ -812,7 +889,7 @@ function logo(){
 function dona(n, total){
   const c = document.createElement("canvas"); c.width = c.height = 500; const g = c.getContext("2d"); let a = -Math.PI/2;
   EST.forEach(([k,,col]) => { if(!n[k]) return; const b = a + 2*Math.PI*n[k]/total; g.beginPath(); g.arc(250,250,245,a,b); g.arc(250,250,150,b,a,true); g.closePath(); g.fillStyle = `rgb(${col})`; g.fill(); g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(); a = b; });
-  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.font = "bold 80px Arial"; g.fillText(Math.round(100*n.Realizado/total) + "%", 250, 262);
+  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.font = "bold 80px Arial"; g.fillText(Math.round(100*n.Realizado/(total||1)) + "%", 250, 262);
   g.font = "34px Arial"; g.fillText("realizado", 250, 312);
   return c.toDataURL("image/png");
 }
@@ -859,24 +936,26 @@ async function informe(desde, hasta){
     .sort((p,q) => iso(p.d[0]).localeCompare(iso(q.d[0])) || abc(p.d[3],q.d[3]));
   if(!filas.length) throw new Error("No hay actividades en esas fechas.");
   const cuenta = l => { const n = {Realizado:0, Observado:0, Pendiente:0}; l.forEach(x => n[estadoFila(x)]++); return n; };
-  const n = cuenta(filas), total = filas.length, img = await logo();
+  const prog = filas.filter(x => !x.np), extra = filas.filter(x => x.np);
+  const n = cuenta(prog), total = prog.length, img = await logo(), pc = (v, t) => t ? Math.round(100*v/t) + "%" : "-";
   const doc = new jspdf.jsPDF({unit:"mm", format:"a4"});
   doc.addImage(dona(n,total),"PNG",15,47,44,44);
   doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.text(`Actividades planteadas: ${total}`, 37, 96, {align:"center"});
   doc.setFont("helvetica","normal"); doc.setFontSize(7.5);
-  EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(19,99+i*4.5,3,3,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/total).toFixed(1)}%)`, 24, 101.5+i*4.5); });
-  const fin1 = barras(doc, "% Cumplimiento por especialidad", filas, x => espDe(x.d[2]), 49);
-  const fin2 = barras(doc, "% Cumplimiento por UT", filas, x => utDe(x.d[3]), fin1+6);
+  EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(19,99+i*4.5,3,3,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/(total||1)).toFixed(1)}%)`, 24, 101.5+i*4.5); });
+  doc.setFont("helvetica","bold"); doc.setFillColor(245,158,11); doc.rect(19,113,3,3,"F"); doc.text(`Actividades no programadas: ${extra.length}`, 24, 115.5);
+  const fin1 = barras(doc, "% Cumplimiento por especialidad", prog, x => espDe(x.d[2]), 49);
+  const fin2 = barras(doc, "% Cumplimiento por UT", prog, x => utDe(x.d[3]), fin1+6);
   const base = {theme:"grid", headStyles:{fillColor:[27,79,147]}, styles:{fontSize:7, cellPadding:1.2, valign:"middle", lineColor:[213,219,229]}, margin:{left:10, right:10, top:46, bottom:12}};
   const dias = [...new Set(filas.map(x => x.d[0]))];
-  const res = dias.map(d => { const l = filas.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, Math.round(100*c.Realizado/l.length)+"%"]; });
-  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente, Math.round(100*n.Realizado/total)+"%"]);
-  doc.autoTable({...base, startY:Math.max(fin2+4, 116), margin:{...base.margin, left:30, right:30}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes","% OK"]], body:res,
+  const res = dias.map(d => { const l = prog.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, pc(c.Realizado,l.length), extra.filter(x => x.d[0] === d).length]; });
+  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente, pc(n.Realizado,total), extra.length]);
+  doc.autoTable({...base, startY:Math.max(fin2+4, 120), margin:{...base.margin, left:30, right:30}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes","% OK","No program."]], body:res,
     didParseCell: h => { if(h.section === "body" && h.row.index === res.length-1) h.cell.styles.fontStyle = "bold"; }});
   let y = doc.lastAutoTable.finalY + 8;
   doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Detalle de actividades", 10, y);
   doc.autoTable({...base, startY:y+3, head:[["Fecha","Especialidad","Bloque","Piso","Sector","Ejes","Elemento","Descripción","Estado"]],
-    body:filas.map(x => [x.d[0],x.d[2],x.d[3],x.d[5],x.d[6],x.d[7],x.d[8],x.d[9],estadoFila(x)]),
+    body:filas.map(x => [x.d[0],x.d[2],x.d[3],x.d[5],x.d[6],x.d[7],x.d[8],(x.np ? "[NO PROGRAMADA] " : "") + x.d[9],estadoFila(x)]),
     columnStyles:{0:{cellWidth:16},1:{cellWidth:28},2:{cellWidth:12},3:{cellWidth:14},4:{cellWidth:17},5:{cellWidth:16},6:{cellWidth:24},7:{cellWidth:46},8:{cellWidth:17}},
     didParseCell: h => { if(h.section === "body" && h.column.index === 8){ h.cell.styles.fontStyle = "bold"; h.cell.styles.textColor = h.cell.raw === "Realizado" ? EST[0][2] : h.cell.raw === "Observado" ? EST[1][2] : [102,112,133]; } }});
   // anexo: fotos de las observadas
