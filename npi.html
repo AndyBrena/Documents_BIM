@@ -652,7 +652,7 @@ function mezclar(){
   if(!COLS.length) return;
   const base = rows.filter(r => !r.np).map(corregir), fechas = new Set(base.map(r => iso(valor(r,"FECHA"))));
   fechas.add(iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})));
-  const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0]))).map((x,n) => {
+  const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0])) && !base.some(r => r.id === x.id && iso(valor(r,"FECHA")) === iso(x.d[0]))).map((x,n) => {
     const cells = COLS.map(c => { const i = CAMPOS.indexOf(c.key); return i >= 0 ? x.d[i] : c.key === "ITEM" ? String(base.length + n + 1) : c.key === "PLANOAPROBADO" ? "-" : ""; });
     return preparar({cells, planos:[], urls:[], np:true, id:x.id, corr:x.c, f:{}});
   });
