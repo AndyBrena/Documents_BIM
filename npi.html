@@ -798,12 +798,12 @@ const utDe = bl => { const b = String(bl).toUpperCase().replace(/\s/g,""); retur
 const espDe = t => { const l = String(t).split(",").map(norm), p = l.find(x => !x.includes("TOPOGRAF")) || l[0] || "", e = ESPS.find(e => p.includes(e[0])); return e ? e[1] : "Otras"; };
 function barras(doc, titulo, filas, fn, y){
   const g = {}; filas.forEach(x => { const k = fn(x); (g[k] = g[k] || {Realizado:0, Observado:0, Pendiente:0, t:0})[estadoFila(x)]++; g[k].t++; });
-  const claves = Object.keys(g).sort((a,b) => a.localeCompare(b,"es",{numeric:true})), max = Math.max(...claves.map(k => g[k].t));
+  const claves = Object.keys(g).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
   doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(titulo, 75, y); y += 2;
   doc.setFont("helvetica","normal"); doc.setFontSize(7);
   claves.forEach(k => { let x = 105; doc.text(k, 103, y+2.8, {align:"right"});
-    EST.forEach(([e,,col]) => { const w = 72*g[k][e]/max; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
-    doc.text(`${g[k].Realizado}/${g[k].t} (${Math.round(100*g[k].Realizado/g[k].t)}%)`, x+1.5, y+2.8); y += 4.6; });
+    EST.forEach(([e,,col]) => { const w = 80*g[k][e]/g[k].t; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
+    doc.text(`${Math.round(100*g[k].Realizado/g[k].t)}%`, x+1.5, y+2.8); y += 4.6; });
   return y;
 }
 function cabecera(doc, img, desde, hasta){
@@ -835,8 +835,8 @@ async function informe(desde, hasta){
   doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.text(`Actividades planteadas: ${total}`, 37, 96, {align:"center"});
   doc.setFont("helvetica","normal"); doc.setFontSize(7.5);
   EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(19,99+i*4.5,3,3,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/total).toFixed(1)}%)`, 24, 101.5+i*4.5); });
-  const fin1 = barras(doc, "Por especialidad (realizadas / planteadas)", filas, x => espDe(x.d[2]), 49);
-  const fin2 = barras(doc, "Por UT (realizadas / planteadas)", filas, x => utDe(x.d[3]), fin1+6);
+  const fin1 = barras(doc, "% Cumplimiento por especialidad", filas, x => espDe(x.d[2]), 49);
+  const fin2 = barras(doc, "% Cumplimiento por UT", filas, x => utDe(x.d[3]), fin1+6);
   const base = {theme:"grid", headStyles:{fillColor:[27,79,147]}, styles:{fontSize:7, cellPadding:1.2, valign:"middle", lineColor:[213,219,229]}, margin:{left:10, right:10, top:46, bottom:12}};
   const dias = [...new Set(filas.map(x => x.d[0]))];
   const res = dias.map(d => { const l = filas.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, Math.round(100*c.Realizado/l.length)+"%"]; });
