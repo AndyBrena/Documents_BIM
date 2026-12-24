@@ -265,6 +265,14 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 </form></dialog>
 
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" hidden>
+<dialog id="fsel"><b>Agregar foto</b>
+  <div style="display:grid;gap:.5rem;margin-top:.8rem">
+    <button type="button" class="btn" data-src="cam"><i class="fa-solid fa-camera"></i> Tomar foto</button>
+    <button type="button" class="btn" data-src="gal"><i class="fa-solid fa-image"></i> Elegir de la galería</button>
+    <button type="button" class="btn" data-src=""><i class="fa-solid fa-xmark"></i> Cancelar</button>
+  </div>
+</dialog>
 <dialog id="nva"><form id="fnva">
   <b id="ntit">Actividad no programada</b>
   <input id="n_ESPECIALIDAD" placeholder="Especialidad" required list="l_es"><datalist id="l_es"><option value="ARQUITECTURA"><option value="ESTRUCTURA"><option value="INSTALACIONES ELECTRICAS"><option value="COMUNICACIONES"><option value="INSTALACIONES SANITARIAS"><option value="TOPOGRAFIA"></datalist>
@@ -587,15 +595,19 @@ $("fnva").onsubmit = async e => {
 };
 // ===== FOTOS =====
 let fotoDe = null;
-$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; fotoDe = {a:b.dataset.c, f:b.dataset.f}; $("cam").value = ""; $("cam").click(); });
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; fotoDe = {a:b.dataset.c, f:b.dataset.f};
+  // en celular se elige cámara o galería; en PC se abre directo el explorador
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) $("fsel").showModal(); else elegir("gal"); });
+function elegir(id){ $(id).value = ""; $(id).click(); }
+$("fsel").addEventListener("click", e => { const b = e.target.closest("[data-src]"); if(!b) return; $("fsel").close(); if(b.dataset.src) elegir(b.dataset.src); });
 // reduce a 1280 px antes de enviar (unos 200-300 KB)
 function reducir(file){
   return new Promise((ok, mal) => { const im = new Image(), url = URL.createObjectURL(file);
     im.onload = () => { const k = Math.min(1, 1280/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .72).split(",")[1]); };
     im.onerror = () => mal(new Error("No se pudo leer la imagen")); im.src = url; });
 }
-$("cam").onchange = async () => {
-  const file = $("cam").files[0]; if(!file || !fotoDe) return;
+$("cam").onchange = $("gal").onchange = async e => {
+  const file = e.target.files[0]; if(!file || !fotoDe) return;
   const r = rows.find(x => clave(x) === fotoDe.a && valor(x,"FECHA") === fotoDe.f); if(!r) return;
   const u = await pedirUsuario(); if(!u) return; pintarUsuario();
   aviso("Subiendo foto…", true);
