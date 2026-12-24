@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1a5293">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>NPI | SupervisionWeb</title>
@@ -98,7 +99,6 @@ tbody tr td[data-k="SEGUIMIENTO"]{order:2;border-top:1px solid rgba(15,23,42,.08
 .seg label.hecho{background:var(--okbg);border-color:#86efac}
 .seg input{width:1.1rem;height:1.1rem;accent-color:var(--ok)}
 .seg small{color:var(--mut)}
-.falta{margin-top:.4rem;color:var(--pen);font-size:.8rem;font-weight:700}
 dialog{margin:auto;border:none;border-radius:10px;padding:1.2rem;width:min(320px,92vw)}
 dialog input{width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
 dialog::backdrop{background:rgba(15,23,42,.45)}
@@ -202,7 +202,8 @@ function analizarHoja(ws){
     ((L ? fmt(L) : "").match(/https?:\/\/[^\s|;,<>"]+/g) || []).forEach(u => urls.push(u));
     if(!urls.length && L && L.l && L.l.Target) urls.push(L.l.Target);
     const lk = [...new Set(urls.filter(u => /^https?:\/\//i.test(u)))];
-    if(!cells.some(Boolean) && !lk.length) continue;
+    // solo filas con actividad (no bastan ITEM, FECHA u HORA)
+    if(!cells.some((v,i) => v && !["ITEM","FECHA","HORA"].includes(cols[i].key)) && !lk.length) continue;
     const pl = dividir(fmt(ws[A({r,c:planoC})]), /\s*\/\s*|\n/);
     out.push({cells, planos:pl, urls:lk});
   }
@@ -310,27 +311,16 @@ function leyenda(){
   return `<div class="ley">${ESPS.filter(e => usadas.has(e)).map(e => `<span><em style="background:${e[2]}"></em>${e[1]}</span>`).join("")}</div>`;
 }
 
-// ===== SEGUIMIENTO (borrador: solo falsopiso) =====
+// ===== SEGUIMIENTO: un check de realizado por actividad =====
 const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFnyQkfuqr6DjvtFWMJT29OLDVn3ZuuYBdXTmJUbpDucsJ9gQ/exec";   // <-- pegue aquí la URL /exec de Apps Script
-const PASOS = [["TOPO","Topografía: trazo y niveles"], ["CANAL","Canalizado PVC"], ["LIBERA","Liberación del sector"], ["VACIADO","Vaciado y control topográfico"]];
 let CHECKS = {};
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
-const clave = r => ["BLOQUE","PISO","SECTOR","ELEMENTO"].map(k => norm(valor(r, k))).join("|");
-function pasoActual(r){
-  const d = norm(valor(r, "DESCRIPCION"));
-  if(d.includes("POSTVACIADO") || d.includes("CONTROLTOPOGRAF")) return 3;
-  if(d.includes("LIBERACIONDESECTOR")) return 2;
-  if(d.includes("CANALIZADO")) return 1;
-  return 0;
-}
+const clave = r => ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
+const datosDe = a => { const r = rows.find(x => clave(x) === a); return ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => r ? valor(r, k) : ""); };
 function seguimiento(r){
-  if(!norm(valor(r, "ELEMENTO")).includes("FALSOPISO")) return "";
-  const a = clave(r), c = CHECKS[a] || {};
-  const n = PASOS.filter(([p]) => c[p]).length;
-  const faltan = PASOS.slice(0, pasoActual(r)).filter(([p]) => !c[p]).map(x => x[1]);
-  return `<td data-k="SEGUIMIENTO" data-l="Seguimiento ${n}/${PASOS.length}"><div class="seg">${PASOS.map(([p,t]) =>
-    `<label class="${c[p] ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="${p}"${c[p] ? " checked" : ""}> ${t}${c[p] ? ` <small>${esc(c[p].u)} · ${esc(c[p].f)}</small>` : ""}</label>`).join("")}</div>${faltan.length ? `<div class="falta">⚠ Falta paso previo: ${faltan.join(", ")}</div>` : ""}</td>`;
+  const a = clave(r), h = (CHECKS[a] || {}).HECHO;
+  return `<td data-k="SEGUIMIENTO"><div class="seg"><label class="${h ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="HECHO"${h ? " checked" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label></div></td>`;
 }
 async function traerChecks(){
   if(!API_URL){ CHECKS = guardado("npi_checks") || {}; actualizar(); return; }
@@ -358,7 +348,7 @@ $("tbody").addEventListener("change", async e => {
   try{
     if(API_URL){
       // text/plain evita el bloqueo CORS de Apps Script
-      const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({...u, act, paso, marcado, npi:META.npi || ""})})).json();
+      const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({...u, act, paso, marcado, npi:META.npi || "", datos:datosDe(act)})})).json();
       if(!j.ok){ guardado("npi_usuario", null); throw new Error(j.error); }
     }
     CHECKS[act] = CHECKS[act] || {};
