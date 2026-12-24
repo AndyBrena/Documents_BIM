@@ -799,11 +799,16 @@ const espDe = t => { const l = String(t).split(",").map(norm), p = l.find(x => !
 function barras(doc, titulo, filas, fn, y){
   const g = {}; filas.forEach(x => { const k = fn(x); (g[k] = g[k] || {Realizado:0, Observado:0, Pendiente:0, t:0})[estadoFila(x)]++; g[k].t++; });
   const claves = Object.keys(g).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
-  doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(titulo, 75, y); y += 2;
+  doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(titulo, 75, y);
+  doc.setFontSize(6.5);
+  [["Real.",[27,79,147]],["Obs.",[217,54,54]],["Pend.",[102,112,133]]].forEach(([e,col],i) => { doc.setTextColor(...col); doc.text(e, 180+i*10, y, {align:"right"}); });
+  doc.setTextColor(0); y += 2;
   doc.setFont("helvetica","normal"); doc.setFontSize(7);
   claves.forEach(k => { let x = 105; doc.text(k, 103, y+2.8, {align:"right"});
-    EST.forEach(([e,,col]) => { const w = 80*g[k][e]/g[k].t; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
-    doc.text(`${Math.round(100*g[k].Realizado/g[k].t)}%`, x+1.5, y+2.8); y += 4.6; });
+    EST.forEach(([e,,col]) => { const w = 64*g[k][e]/g[k].t; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
+    doc.setFont("helvetica","bold");
+    EST.forEach(([e,,col],i) => { doc.setTextColor(...(e === "Pendiente" ? [102,112,133] : col)); doc.text(`${Math.round(100*g[k][e]/g[k].t)}%`, 180+i*10, y+2.8, {align:"right"}); });
+    doc.setTextColor(0); doc.setFont("helvetica","normal"); y += 4.6; });
   return y;
 }
 function cabecera(doc, img, desde, hasta){
