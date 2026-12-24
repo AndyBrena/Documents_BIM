@@ -902,18 +902,20 @@ const UTS = {UT3:"B02 B04 B05A B05B", UT4:"B01 B03 B09 B14A B14B B17 B18 B19 B23
 const utDe = bl => { const b = String(bl).toUpperCase().replace(/\s/g,""); return Object.keys(UTS).find(u => UTS[u].split(" ").includes(b)) || "Sin UT"; };
 // misma regla que el color de las tarjetas: Topografía solo cuenta cuando va sola
 const espDe = t => { const l = String(t).split(",").map(norm), p = l.find(x => !x.includes("TOPOGRAF")) || l[0] || "", e = ESPS.find(e => p.includes(e[0])); return e ? e[1] : "Otras"; };
+const COLX = [170, 179, 188, 200];  // columnas de % a la derecha de las barras
 function barras(doc, titulo, filas, fn, y){
-  const g = {}; filas.forEach(x => { const k = fn(x); (g[k] = g[k] || {Realizado:0, Observado:0, Pendiente:0, t:0})[estadoFila(x)]++; g[k].t++; });
+  const g = {}; filas.forEach(x => { const k = fn(x); const q = g[k] = g[k] || {Realizado:0, Observado:0, Pendiente:0, t:0, np:0}; if(x.np) q.np++; else { q[estadoFila(x)]++; q.t++; } });
   const claves = Object.keys(g).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
   doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(titulo, 75, y);
   doc.setFontSize(6.5);
-  [["Real.",[27,79,147]],["Obs.",[217,54,54]],["Pend.",[102,112,133]]].forEach(([e,col],i) => { doc.setTextColor(...col); doc.text(e, 180+i*10, y, {align:"right"}); });
+  [["Real.",[27,79,147]],["Obs.",[217,54,54]],["Pend.",[102,112,133]],["No prog.",[190,110,0]]].forEach(([e,col],i) => { doc.setTextColor(...col); doc.text(e, COLX[i], y, {align:"right"}); });
   doc.setTextColor(0); y += 2;
   doc.setFont("helvetica","normal"); doc.setFontSize(7);
   claves.forEach(k => { let x = 105; doc.text(k, 103, y+2.8, {align:"right"});
-    EST.forEach(([e,,col]) => { const w = 64*g[k][e]/g[k].t; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
+    EST.forEach(([e,,col]) => { const w = g[k].t ? 55*g[k][e]/g[k].t : 0; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
     doc.setFont("helvetica","bold");
-    EST.forEach(([e,,col],i) => { doc.setTextColor(...(e === "Pendiente" ? [102,112,133] : col)); doc.text(`${Math.round(100*g[k][e]/g[k].t)}%`, 180+i*10, y+2.8, {align:"right"}); });
+    EST.forEach(([e,,col],i) => { doc.setTextColor(...(e === "Pendiente" ? [102,112,133] : col)); doc.text(g[k].t ? `${Math.round(100*g[k][e]/g[k].t)}%` : "-", COLX[i], y+2.8, {align:"right"}); });
+    doc.setTextColor(190,110,0); doc.text(`${Math.round(100*g[k].np/(g[k].t + g[k].np))}%`, COLX[3], y+2.8, {align:"right"});
     doc.setTextColor(0); doc.setFont("helvetica","normal"); y += 4.6; });
   return y;
 }
@@ -947,14 +949,14 @@ async function informe(desde, hasta){
   doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.text(`Actividades planteadas: ${total}`, 37, 96, {align:"center"});
   doc.setFont("helvetica","normal"); doc.setFontSize(7.5);
   EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(19,99+i*4.5,3,3,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/(total||1)).toFixed(1)}%)`, 24, 101.5+i*4.5); });
-  doc.setFont("helvetica","bold"); doc.setFillColor(245,158,11); doc.rect(19,113,3,3,"F"); doc.text(`Actividades no programadas: ${extra.length}`, 24, 115.5);
-  const fin1 = barras(doc, "% Cumplimiento por especialidad", prog, x => espDe(x.d[2]), 49);
-  const fin2 = barras(doc, "% Cumplimiento por UT", prog, x => utDe(x.d[3]), fin1+6);
+  doc.setFont("helvetica","bold"); doc.setFillColor(245,158,11); doc.rect(19,113,3,3,"F"); doc.text(`No programadas: ${extra.length}  (${(100*extra.length/(filas.length||1)).toFixed(1)}%)`, 24, 115.5);
+  const fin1 = barras(doc, "% Cumplimiento por especialidad", filas, x => espDe(x.d[2]), 49);
+  const fin2 = barras(doc, "% Cumplimiento por UT", filas, x => utDe(x.d[3]), fin1+6);
   const base = {theme:"grid", headStyles:{fillColor:[27,79,147]}, styles:{fontSize:7, cellPadding:1.2, valign:"middle", lineColor:[213,219,229]}, margin:{left:10, right:10, top:46, bottom:12}};
-  const dias = [...new Set(filas.map(x => x.d[0]))];
-  const res = dias.map(d => { const l = prog.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, pc(c.Realizado,l.length), extra.filter(x => x.d[0] === d).length]; });
-  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente, pc(n.Realizado,total), extra.length]);
-  doc.autoTable({...base, startY:Math.max(fin2+4, 120), margin:{...base.margin, left:30, right:30}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes","% OK","No program."]], body:res,
+  const dias = [...new Set(filas.map(x => x.d[0]))];   // incluye días solo con no programadas
+  const res = dias.map(d => { const l = prog.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, pc(c.Realizado,l.length), ...((e) => [e, pc(e, l.length + e)])(extra.filter(x => x.d[0] === d).length)]; });
+  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente, pc(n.Realizado,total), extra.length, pc(extra.length, filas.length)]);
+  doc.autoTable({...base, startY:Math.max(fin2+4, 120), margin:{...base.margin, left:20, right:20}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes","% OK","No program.","% No prog."]], body:res,
     didParseCell: h => { if(h.section === "body" && h.row.index === res.length-1) h.cell.styles.fontStyle = "bold"; }});
   let y = doc.lastAutoTable.finalY + 8;
   doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Detalle de actividades", 10, y);
