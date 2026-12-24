@@ -11,6 +11,8 @@
 <link rel="icon" type="image/webp" href="cesel_logotipo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
@@ -174,9 +176,15 @@ tbody tr td[data-k="SEGUIMIENTO"]{order:2;border-top:1px solid rgba(15,23,42,.08
 .seg label{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .7rem;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:pointer;font-size:.82rem}
 .seg label.hecho{background:var(--okbg);border-color:#86efac}
 .seg input{width:1.1rem;height:1.1rem;accent-color:var(--ok)}
+.mf{width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);display:block}
+#tbody tr{position:relative}
+#tbody tr:has(.edit){padding-right:3rem}
+.btn.edit{position:absolute;top:.55rem;right:.55rem;width:36px;height:36px;padding:0;justify-content:center}
+.btn.edit.ok{background:#1b4f93;color:#fff}
 .seg small{color:var(--mut)}
 dialog{margin:auto;border:none;border-radius:10px;padding:1.2rem;width:min(320px,92vw)}
-dialog input{width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
+.np{background:#fde68a;color:#78350f;font-size:.72rem;font-weight:700;padding:.2rem .5rem;border-radius:4px}
+dialog input,dialog select,dialog textarea{font-family:inherit;width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
 dialog::backdrop{background:rgba(15,23,42,.45)}
 .seg{align-items:center}
 .hbtn{margin-left:auto}
@@ -191,6 +199,14 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .mini.ok .ver{background:var(--okbg);color:var(--ok)}
 .hg{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-top:.3rem}
 .mini.mismo{background:#eef4fb}
+.seg input.x{appearance:none;-webkit-appearance:none;width:1.1rem;height:1.1rem;border:1.5px solid #767676;border-radius:3px;background:#fff;display:grid;place-content:center;cursor:pointer}
+.seg input.x:checked{background:#dc2626;border-color:#dc2626}
+.seg input.x:checked::after{content:"\2715";color:#fff;font-size:.8rem;font-weight:700;line-height:1}
+.seg label.obs{background:#fee2e2;border-color:#fca5a5;color:#991b1b;font-weight:700}
+.seg label.off{opacity:.5;cursor:not-allowed}
+.antes{align-self:center;font-size:.76rem;font-weight:700;color:var(--ok)}
+.mini.obs{border-left-color:#dc2626}
+.mini.obs .ver{background:#fee2e2;color:#991b1b}
 </style>
 </head>
 <body>
@@ -209,7 +225,9 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="rutas"><i class="fa-solid fa-route"></i> Rutas</button>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
-      <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
+      <button class="btn" id="nueva"><i class="fa-solid fa-plus"></i> Nueva actividad</button>
+      <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
+      <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Reporte</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
   </header>
@@ -246,6 +264,27 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="acts"><button class="btn" value="ok">Entrar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div>
 </form></dialog>
 
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<dialog id="nva"><form id="fnva">
+  <b id="ntit">Actividad no programada</b>
+  <input id="n_ESPECIALIDAD" placeholder="Especialidad" required list="l_es"><datalist id="l_es"><option value="ARQUITECTURA"><option value="ESTRUCTURA"><option value="INSTALACIONES ELECTRICAS"><option value="COMUNICACIONES"><option value="INSTALACIONES SANITARIAS"><option value="TOPOGRAFIA"></datalist>
+  <input id="n_BLOQUE" placeholder="Bloque (ej. B01)" required list="l_bl"><datalist id="l_bl"></datalist>
+  <input id="n_ENCARGADOC" placeholder="Encargado">
+  <input id="n_PISO" placeholder="Piso (ej. PISO 1)">
+  <input id="n_SECTOR" placeholder="Sector (ej. SECTOR 1)">
+  <input id="n_EJES" placeholder="Ejes">
+  <input id="n_ELEMENTO" placeholder="Elemento">
+  <textarea id="n_DESCRIPCION" placeholder="Descripción" rows="3" required></textarea>
+  <p id="nmsg" style="color:#b91c1c;font-size:.82rem"></p>
+  <div style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" class="btn" id="ncancel">Cancelar</button><button class="btn" id="nok">Guardar</button></div>
+</form></dialog>
+<dialog id="inf">
+  <b>Reporte de actividades</b>
+  <label for="ini">Fecha de inicio</label><input type="date" id="ini">
+  <label for="fin">Fecha de fin</label><input type="date" id="fin">
+  <p id="imsg" style="color:#b91c1c;font-size:.82rem"></p>
+  <div style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" class="btn" id="icancel">Cancelar</button><button type="button" class="btn" id="igen"><i class="fa-solid fa-file-pdf"></i> Generar PDF</button></div>
+</dialog>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -386,7 +425,6 @@ async function cargarRemoto(){
     
   }
 }
-$("manual").onclick = () => $("file").click();
 $("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const nombreArchivo = f.name, r = new FileReader();
   r.onload = ev => { try{ cargarDatos(leer(new Uint8Array(ev.target.result)), nombreArchivo); aviso(""); }catch(err){ aviso("<b>No se pudo leer el archivo.</b> " + esc(err.message)); } };
   r.readAsArrayBuffer(f); e.target.value = ""; };
@@ -418,34 +456,52 @@ function leyenda(){
 
 // ===== SEGUIMIENTO: un check de realizado por actividad =====
 const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFnyQkfuqr6DjvtFWMJT29OLDVn3ZuuYBdXTmJUbpDucsJ9gQ/exec";   // <-- pegue aquí la URL /exec de Apps Script
-let CHECKS = {}, LISTA = [];
+let REG = [];   // filas de la hoja: una por actividad y día
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
-const clave = r => ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
-const datosDe = a => { const r = rows.find(x => clave(x) === a); return ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => r ? valor(r, k) : ""); };
-function seguimiento(r){
-  const a = clave(r), h = (CHECKS[a] || {}).HECHO;
-  return `<td data-k="SEGUIMIENTO"><div class="seg"><label class="${h ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="HECHO"${h ? " checked" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label><button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
+const clave = r => r.id || ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
+const iso = s => { const m = String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0") : String(s); };
+const corta = s => String(s).slice(0,5);
+// estado de una actividad en un día; la observación se arrastra hasta que se quite
+function estado(id, fecha){
+  const hoy = iso(fecha), mias = REG.filter(x => x.id === id).sort((a,b) => iso(b.d[0]).localeCompare(iso(a.d[0])));
+  const fila = mias.find(x => iso(x.d[0]) === hoy), ult = mias.find(x => iso(x.d[0]) <= hoy);
+  const fotos = [...new Set([...((fila && fila.p) || []), ...((ult && ult.o === "SI" && ult.p) || [])])];
+  return {fotos, hecho: fila && fila.r === "SI" ? fila : null, obs: ult && ult.o === "SI" ? ult : null, antes: mias.find(x => iso(x.d[0]) < hoy && x.r === "SI")};
 }
+function seguimiento(r){
+  const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes, fotos} = estado(a, f);
+  const d = `data-a="${esc(a)}" data-f="${esc(f)}"`;
+  return `<td data-k="SEGUIMIENTO"><div class="seg">
+${r.np ? '<span class="np">NO PROGRAMADA</span>' : ""}
+<button type="button" class="btn edit${r.corr ? " ok" : ""}" data-e="${esc(a)}" data-f="${esc(f)}" title="${r.corr ? "Corregido: " + esc(r.corr) : "Corregir datos"}"><i class="fa-solid fa-pen"></i></button>
+<label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
+<label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
+${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
+<button type="button" class="btn" data-c="${esc(a)}" data-f="${esc(f)}"><i class="fa-solid fa-camera"></i> Foto</button>
+${fotos.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="mf" loading="lazy" alt="Foto" src="https://drive.google.com/thumbnail?id=${esc(idFoto(u))}&sz=w200"></a>`).join("")}
+<button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
+}
+const idFoto = u => (String(u).match(/\/d\/([\w-]+)/) || [])[1] || "";
 // Historial: actividades guardadas en la hoja + las del NPI cargado, del mismo bloque, piso y sector
 const CAMPOS = ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"];
 const partes = t => String(t || "").split(",").map(norm).filter(Boolean);
 const cruza = (a, b) => { const x = partes(a), y = partes(b); return x.length ? x.some(v => y.includes(v)) : !y.length; };
-const orden = f => String(f).split("/").reverse().join("");
+const abc = (a, b) => String(a || "").trim().localeCompare(String(b || "").trim(), "es", {numeric:true, sensitivity:"base"});
 function verHistorial(a){
   const base = rows.find(x => clave(x) === a); if(!base) return;
-  const mapa = new Map();
-  LISTA.forEach(x => mapa.set(x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))));
-  rows.forEach(r => mapa.set(clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))));
+  const mapa = new Map();   // una entrada por actividad y día
+  REG.forEach(x => mapa.set(x.id + "#" + iso(x.d[0]), [x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))]));
+  rows.forEach(r => mapa.set(clave(r) + "#" + iso(valor(r, "FECHA")), [clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))]));
   const bl = valor(base,"BLOQUE"), pi = valor(base,"PISO"), se = valor(base,"SECTOR");
-  const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
+  const lista = [...mapa.values()].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
     .map(([id,d]) => [id, d, cruza(se, d.SECTOR)])
-    // primero el sector de la tarjeta; dentro de cada grupo, lo más reciente
-    .sort((p,q) => q[2] - p[2] || orden(q[1].FECHA).localeCompare(orden(p[1].FECHA)));
+    // primero el sector de la tarjeta; dentro de cada grupo, por ejes y luego por descripción
+    .sort((p,q) => q[2] - p[2] || abc(p[1].EJES, q[1].EJES) || abc(p[1].DESCRIPCION, q[1].DESCRIPCION) || iso(q[1].FECHA).localeCompare(iso(p[1].FECHA)));
   $("htit").textContent = [bl, pi].filter(Boolean).join(" · ") + ` (${lista.length})`;
-  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const h = (CHECKS[id] || {}).HECHO;
+  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const {hecho:h, obs:o} = estado(id, d.FECHA);
     const titulo = !i || mismo !== lista[i-1][2] ? `<h4 class="hg">${mismo ? esc(se || "Sin sector") : "Otros sectores"}</h4>` : "";
-    return titulo + `<article class="mini${h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
+    return titulo + `<article class="mini${o ? " obs" : h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${o ? "✖ Observado · " + esc(o.ou) : h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
   $("hist").showModal(); $("hlist").parentElement.scrollTop = 0;
 }
 $("tbody").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if(b) verHistorial(b.dataset.h); });
@@ -464,13 +520,29 @@ $("quien").onclick = async () => {
   pintarUsuario();
 };
 async function traerChecks(){
-  if(!API_URL){ CHECKS = guardado("npi_checks") || {}; actualizar(); return; }
   try{
     const j = await (await fetch(API_URL, {cache:"no-store"})).json();
     if(!j.ok) throw new Error();
-    CHECKS = j.checks; LISTA = j.lista || []; actualizar();
+    REG = j.lista || []; actualizar();
   }catch(e){ aviso("<b>No se pudo leer el seguimiento.</b> Revise la conexión."); }
 }
+// text/plain evita el bloqueo CORS de Apps Script
+async function enviar(datos){
+  const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify(datos)})).json();
+  if(!j.ok) throw new Error(j.error);
+  REG = j.lista || [];
+}
+$("sync").onclick = async () => {
+  const prog = rows.filter(r => !r.np);
+  if(!prog.length){ aviso("Primero cargue el NPI.", true); return; }
+  if(!confirm(`¿Actualizar el Seguimiento con las ${prog.length} actividades del NPI ${META.npi || ""}?`)) return;
+  $("sync").disabled = true; aviso("Actualizando Seguimiento…", true);
+  try{
+    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
+    aviso("Seguimiento actualizado.", true); actualizar();
+  }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
+  $("sync").disabled = false;
+};
 function pedirUsuario(){
   // En celular se usa el correo con el que ingresó en index.html
   let correo = null; try{ correo = localStorage.getItem("eopnp_email"); }catch(e){}
@@ -480,24 +552,68 @@ function pedirUsuario(){
   return new Promise(ok => { const d = $("login"); d.returnValue = ""; d.showModal();
     d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
 }
+// ===== ACTIVIDAD NO PROGRAMADA =====
+$("nueva").onclick = () => {
+  if(!COLS.length){ aviso("Primero cargue el NPI.", true); return; }
+  $("l_bl").innerHTML = [...new Set(rows.map(r => valor(r,"BLOQUE")).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join("");
+  abrirForm(null);
+};
+let editando = null;
+function abrirForm(r){
+  editando = r;
+  $("l_bl").innerHTML = [...new Set(rows.map(x => valor(x,"BLOQUE")).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join("");
+  $("fnva").reset(); $("nmsg").textContent = ""; $("ntit").textContent = r ? "Corregir actividad" : "Actividad no programada";
+  if(r) CAMPOS.forEach(k => { const el = $("n_" + k); if(el) el.value = valor(r, k); });
+  $("nva").showModal();
+}
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-e]"); if(!b) return;
+  const r = rows.find(x => clave(x) === b.dataset.e && valor(x,"FECHA") === b.dataset.f); if(r) abrirForm(r); });
+$("ncancel").onclick = () => $("nva").close();
+$("fnva").onsubmit = async e => {
+  e.preventDefault();
+  const u = await pedirUsuario(); if(!u) return; pintarUsuario();
+  const ahora = new Date(), d = Object.fromEntries(CAMPOS.map(k => { const el = $("n_" + k), v = el ? el.value.trim() : ""; return [k, k === "ENCARGADOC" ? v : v.toUpperCase()]; }));
+  d.FECHA = ahora.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"});
+  d.HORA = ahora.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  const act = ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(d[k])).join("|");
+  $("nok").disabled = true; $("nmsg").textContent = "";
+  const r = editando;
+  if(r){ d.FECHA = valor(r,"FECHA"); d.HORA = valor(r,"HORA"); CAMPOS.forEach(k => { const el = $("n_" + k); if(el && el.value.trim() === String(valor(r,k)).trim()) d[k] = valor(r,k); }); }
+  const envio = r ? {accion:"editar", act:clave(r), datos:CAMPOS.map(k => valor(r,k)), nuevos:CAMPOS.map(k => d[k]), npi:META.npi || "", usuario:u.usuario}
+                  : {accion:"nueva", act, datos:CAMPOS.map(k => d[k]), usuario:u.usuario};
+  try{ await enviar(envio); $("nva").close(); actualizar(); aviso(r ? "Corrección guardada." : "Actividad agregada.", true); }
+  catch(err){ $("nmsg").textContent = err.message || "Sin conexión."; }
+  $("nok").disabled = false;
+};
+// ===== FOTOS =====
+let fotoDe = null;
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; fotoDe = {a:b.dataset.c, f:b.dataset.f}; $("cam").value = ""; $("cam").click(); });
+// reduce a 1280 px antes de enviar (unos 200-300 KB)
+function reducir(file){
+  return new Promise((ok, mal) => { const im = new Image(), url = URL.createObjectURL(file);
+    im.onload = () => { const k = Math.min(1, 1280/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .72).split(",")[1]); };
+    im.onerror = () => mal(new Error("No se pudo leer la imagen")); im.src = url; });
+}
+$("cam").onchange = async () => {
+  const file = $("cam").files[0]; if(!file || !fotoDe) return;
+  const r = rows.find(x => clave(x) === fotoDe.a && valor(x,"FECHA") === fotoDe.f); if(!r) return;
+  const u = await pedirUsuario(); if(!u) return; pintarUsuario();
+  aviso("Subiendo foto…", true);
+  try{
+    await enviar({accion:"foto", act:fotoDe.a, datos:CAMPOS.map(k => valor(r,k)), usuario:u.usuario, npi:META.npi || "", img:await reducir(file)});
+    aviso("Foto guardada.", true); actualizar();
+  }catch(e){ aviso("<b>No se guardó la foto:</b> " + esc(e.message || "sin conexión")); }
+};
 $("tbody").addEventListener("change", async e => {
   const x = e.target.closest("input[data-p]"); if(!x) return;
-  const act = x.dataset.a, paso = x.dataset.p, marcado = x.checked;
-  const u = API_URL ? await pedirUsuario() : {usuario:"Prueba"};
+  const act = x.dataset.a, fecha = x.dataset.f, tipo = x.dataset.p, marcado = x.checked;
+  const u = await pedirUsuario();
   if(!u){ actualizar(); return; }
   x.disabled = true;
   try{
-    if(API_URL){
-      // text/plain evita el bloqueo CORS de Apps Script
-      const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({...u, act, paso, marcado, npi:META.npi || "", datos:datosDe(act)})})).json();
-      if(!j.ok){ guardado("npi_usuario", null); throw new Error(j.error); }
-    }
-    CHECKS[act] = CHECKS[act] || {};
-    if(marcado) CHECKS[act][paso] = {u:u.usuario, f:new Date().toLocaleString("es-PE", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"})};
-    else delete CHECKS[act][paso];
-    if(!API_URL) guardado("npi_checks", CHECKS);
-    pintarUsuario();
-    aviso(API_URL ? "" : "Modo prueba: los checks solo se guardan en este equipo.", !API_URL);
+    const r = rows.find(y => clave(y) === act && valor(y, "FECHA") === fecha);
+    await enviar({...u, accion:"check", tipo, act, marcado, npi:META.npi || "", datos:CAMPOS.map(k => r ? valor(r, k) : "")});
+    pintarUsuario(); aviso("");
   }catch(err){ aviso("<b>No se guardó:</b> " + esc(err.message || "sin conexión")); }
   actualizar();
 });
@@ -517,7 +633,33 @@ function chipsPlanos(r){
   if(u.length > p.length) u.slice(p.length).forEach((x,i) => items.push(`<a class="pl" href="${esc(x)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Link ${p.length + i + 1}</a>`));
   return items.join("");
 }
+// actividades no programadas guardadas en la hoja: se suman como tarjetas
+// vuelve a calcular filtros y buscador de una tarjeta
+function preparar(o){
+  FILTROS.forEach(([k,,hk,multi]) => { const i = COLS.findIndex(c => c.key === hk); o.f[k] = i < 0 ? [] : (multi ? dividir(o.cells[i], /\s*,\s*/) : dividir(o.cells[i], /\n/)); });
+  o.txt = (o.cells.join(" ") + " " + o.planos.join(" ") + (o.np ? " no programada" : "")).toLowerCase();
+  return o;
+}
+// aplica las correcciones guardadas en la hoja (el Excel no se modifica)
+function corregir(r){
+  if(!r.orig){ r.orig = r.cells; r.id = clave(r); }
+  const x = REG.find(y => y.id === r.id && iso(y.d[0]) === iso(valor(r,"FECHA")));
+  r.corr = x ? x.c : "";
+  r.cells = r.corr ? COLS.map((c,i) => CAMPOS.includes(c.key) ? x.d[CAMPOS.indexOf(c.key)] : r.orig[i]) : r.orig;
+  return preparar(r);
+}
+function mezclar(){
+  if(!COLS.length) return;
+  const base = rows.filter(r => !r.np).map(corregir), fechas = new Set(base.map(r => iso(valor(r,"FECHA"))));
+  fechas.add(iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})));
+  const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0])) && !base.some(r => r.id === x.id && iso(valor(r,"FECHA")) === iso(x.d[0]))).map((x,n) => {
+    const cells = COLS.map(c => { const i = CAMPOS.indexOf(c.key); return i >= 0 ? x.d[i] : c.key === "ITEM" ? String(base.length + n + 1) : c.key === "PLANOAPROBADO" ? "-" : ""; });
+    return preparar({cells, planos:[], urls:[], np:true, id:x.id, corr:x.c, f:{}});
+  });
+  rows = base.concat(extra); construirFiltros();
+}
 function actualizar(){
+  mezclar();
   const cur = filtrar();
     $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
@@ -526,7 +668,7 @@ function actualizar(){
   document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
   const celda = (r, k, i) => {
     const d = `data-l="${esc(k.name)}" data-k="${k.key}"`;
-    if(k.key === "PLANOAPROBADO") return `<td ${d}${r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${chipsPlanos(r)}</div></td>`;
+    if(k.key === "PLANOAPROBADO") return `<td ${d}${r.np || r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${r.np ? "-" : chipsPlanos(r)}</div></td>`;
     const v = r.cells[i];
     if(k.key === "BLOQUE") return `<td ${d} class="nw${v ? "" : " vacio"}">${esc(v)}</td>`;
     return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
@@ -705,10 +847,11 @@ function actualizarRutas(){
   let ruta = null, info = "", err = false;
   if(RUTA_DEST && RUTA_ORIGEN){ ruta = calcularRuta(RUTA_ORIGEN, RUTA_DEST);
     if(!ruta || ruta.sin){ info = "No hay ruta disponible: hay tramos bloqueados o el destino no está conectado."; err = true; }
-    else info = ""; }
+    else info = `${esc(lab(RUTA_DEST))}: ${Math.round(ruta.m)} m · ≈ ${Math.max(1, Math.round(ruta.m / VEL))} min · tramos: ${ruta.trs.join(", ")}` + (ruta.dOrigen > 40 ? " · (está a " + Math.round(ruta.dOrigen) + " m de la vereda más cercana)" : ""); }
   else if(!RUTA_ORIGEN) info = "Toque el plano para indicar dónde está.";
   else if(!RUTA_DEST) info = "Elija un bloque de destino.";
   $("rinfo").textContent = info.replace(/&[a-z]+;/g, ""); $("rinfo").className = err ? "err" : "";
+  $("rhint").textContent = REDOK === false ? "No se encontró " + RED_EXCEL + ": se asumen todos los tramos OK" : (BLOQ.size ? BLOQ.size + " tramo(s) bloqueado(s)" : "");
   mapaRutas(ruta);
 }
 let RUTA_MANUAL = false;
@@ -736,6 +879,119 @@ $("rmapa").addEventListener("click", e => {
 pintarUsuario();
 cargarRemoto();
 traerChecks();
+
+// ===== REPORTE PDF: datos de la hoja Seguimiento (conteo por actividad y día) =====
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const dmy = s => s.split("-").reverse().join("/");
+const EST = [["Realizado","Realizadas",[27,79,147]], ["Observado","Observadas",[217,54,54]], ["Pendiente","Pendientes",[195,202,213]]];
+const estadoFila = x => x.o === "SI" ? "Observado" : x.r === "SI" ? "Realizado" : "Pendiente";
+function logo(){
+  return new Promise(ok => { const im = new Image();
+    im.onload = () => { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im,0,0); try{ ok({src:c.toDataURL("image/png"), w:c.width, h:c.height}); }catch(e){ ok(null); } };
+    im.onerror = () => ok(null); im.src = "cesel_logotipo.webp"; });
+}
+function dona(n, total){
+  const c = document.createElement("canvas"); c.width = c.height = 500; const g = c.getContext("2d"); let a = -Math.PI/2;
+  EST.forEach(([k,,col]) => { if(!n[k]) return; const b = a + 2*Math.PI*n[k]/total; g.beginPath(); g.arc(250,250,245,a,b); g.arc(250,250,150,b,a,true); g.closePath(); g.fillStyle = `rgb(${col})`; g.fill(); g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(); a = b; });
+  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.font = "bold 80px Arial"; g.fillText(Math.round(100*n.Realizado/(total||1)) + "%", 250, 262);
+  g.font = "34px Arial"; g.fillText("realizado", 250, 312);
+  return c.toDataURL("image/png");
+}
+// UT de cada bloque, según los nombres de los planos de BIM360
+const UTS = {UT3:"B02 B04 B05A B05B", UT4:"B01 B03 B09 B14A B14B B17 B18 B19 B23 B24 B26", UT5:"B06 B07 B15 B16 B20 B21 B22 B25 EX10 EX11A EX11B", UT6:"B27 B28 B30 EX02 EX03 EX05 EX12 EX13 EX14 EX15 EX16 EX17", UT7:"B08", UT8:"B10 B11 B12 B13"};
+const utDe = bl => { const b = String(bl).toUpperCase().replace(/\s/g,""); return Object.keys(UTS).find(u => UTS[u].split(" ").includes(b)) || "Sin UT"; };
+// misma regla que el color de las tarjetas: Topografía solo cuenta cuando va sola
+const espDe = t => { const l = String(t).split(",").map(norm), p = l.find(x => !x.includes("TOPOGRAF")) || l[0] || "", e = ESPS.find(e => p.includes(e[0])); return e ? e[1] : "Otras"; };
+const COLX = [170, 179, 188, 200];  // columnas de % a la derecha de las barras
+function barras(doc, titulo, filas, fn, y){
+  const g = {}; filas.forEach(x => { const k = fn(x); const q = g[k] = g[k] || {Realizado:0, Observado:0, Pendiente:0, t:0, np:0}; if(x.np) q.np++; else { q[estadoFila(x)]++; q.t++; } });
+  const claves = Object.keys(g).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
+  doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(titulo, 75, y);
+  doc.setFontSize(6.5);
+  [["Real.",[27,79,147]],["Obs.",[217,54,54]],["Pend.",[102,112,133]],["No prog.",[190,110,0]]].forEach(([e,col],i) => { doc.setTextColor(...col); doc.text(e, COLX[i], y, {align:"right"}); });
+  doc.setTextColor(0); y += 2;
+  doc.setFont("helvetica","normal"); doc.setFontSize(7);
+  claves.forEach(k => { let x = 105; doc.text(k, 103, y+2.8, {align:"right"});
+    EST.forEach(([e,,col]) => { const w = g[k].t ? 55*g[k][e]/g[k].t : 0; if(w){ doc.setFillColor(...col); doc.rect(x,y,w,3.6,"F"); x += w; } });
+    doc.setFont("helvetica","bold");
+    EST.forEach(([e,,col],i) => { doc.setTextColor(...(e === "Pendiente" ? [102,112,133] : col)); doc.text(g[k].t ? `${Math.round(100*g[k][e]/g[k].t)}%` : "-", COLX[i], y+2.8, {align:"right"}); });
+    doc.setTextColor(190,110,0); doc.text(`${Math.round(100*g[k].np/(g[k].t + g[k].np))}%`, COLX[3], y+2.8, {align:"right"});
+    doc.setTextColor(0); doc.setFont("helvetica","normal"); y += 4.6; });
+  return y;
+}
+function cabecera(doc, img, desde, hasta){
+  const x = 10, y = 8, W = 190;
+  doc.setDrawColor(27,79,147); doc.setLineWidth(.3); doc.setTextColor(0);
+  doc.rect(x,y,W,34); doc.line(x,y+24,x+W,y+24); doc.line(x+42,y,x+42,y+24); doc.line(x+140,y,x+140,y+34);
+  doc.line(x+42,y+12,x+W,y+12); [16,20].forEach(d => doc.line(x+140,y+d,x+W,y+d)); doc.line(x+165,y,x+165,y+34);
+  if(img){ const k = Math.min(36/img.w, 18/img.h); doc.addImage(img.src,"PNG",x+21-img.w*k/2,y+12-img.h*k/2,img.w*k,img.h*k); }
+  const t = (s,cx,cy,tam,neg,al) => { doc.setFont("helvetica", neg ? "bold" : "normal"); doc.setFontSize(tam); doc.text(s,cx,cy,{align:al||"center", baseline:"middle"}); };
+  t("REPORTE", x+91, y+6, 11, true);
+  t("Reporte de Actividades NPI", x+91, y+16, 9.5, true); t(`del ${dmy(desde)} al ${dmy(hasta)}`, x+91, y+20.5, 9.5, true);
+  t("Código de Proyecto:", x+163.5, y+6, 7, false, "right"); t("240800", x+177.5, y+6, 9, true);
+  [["Elaborado","AABA"],["Revisado","AABA"],["Aprobado","WJRL"]].forEach(([a,b],i) => { t(a, x+152.5, y+14+4*i, 7); t(b, x+177.5, y+14+4*i, 7); });
+  doc.setFont("helvetica","bold"); doc.setFontSize(7);
+  doc.text(doc.splitTextToSize("Proyecto: “Ampliación y Mejoramiento del Servicio de Formación Policial de la Escuela de Oficiales de la Policía Nacional del Perú”, SNIP 256073", 134), x+70, y+29, {align:"center", baseline:"middle"});
+  t("Actualizado", x+152.5, y+29, 7); t(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}), x+177.5, y+29, 8, true);
+}
+async function informe(desde, hasta){
+  const j = await (await fetch(API_URL, {cache:"no-store"})).json();
+  if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
+  const a = desde.replace(/-/g,""), b = hasta.replace(/-/g,"");
+  const filas = (j.lista || []).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b)
+    .sort((p,q) => iso(p.d[0]).localeCompare(iso(q.d[0])) || abc(p.d[3],q.d[3]));
+  if(!filas.length) throw new Error("No hay actividades en esas fechas.");
+  const cuenta = l => { const n = {Realizado:0, Observado:0, Pendiente:0}; l.forEach(x => n[estadoFila(x)]++); return n; };
+  const prog = filas.filter(x => !x.np), extra = filas.filter(x => x.np);
+  const n = cuenta(prog), total = prog.length, img = await logo(), pc = (v, t) => t ? Math.round(100*v/t) + "%" : "-";
+  const doc = new jspdf.jsPDF({unit:"mm", format:"a4"});
+  doc.addImage(dona(n,total),"PNG",15,47,44,44);
+  doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.text(`Actividades planteadas: ${total}`, 37, 96, {align:"center"});
+  doc.setFont("helvetica","normal"); doc.setFontSize(7.5);
+  EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(19,99+i*4.5,3,3,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/(total||1)).toFixed(1)}%)`, 24, 101.5+i*4.5); });
+  doc.setFont("helvetica","bold"); doc.setFillColor(245,158,11); doc.rect(19,113,3,3,"F"); doc.text(`No programadas: ${extra.length}  (${(100*extra.length/(filas.length||1)).toFixed(1)}%)`, 24, 115.5);
+  const fin1 = barras(doc, "% Cumplimiento por especialidad", filas, x => espDe(x.d[2]), 49);
+  const fin2 = barras(doc, "% Cumplimiento por UT", filas, x => utDe(x.d[3]), fin1+6);
+  const base = {theme:"grid", headStyles:{fillColor:[27,79,147]}, styles:{fontSize:7, cellPadding:1.2, valign:"middle", lineColor:[213,219,229]}, margin:{left:10, right:10, top:46, bottom:12}};
+  const dias = [...new Set(filas.map(x => x.d[0]))];   // incluye días solo con no programadas
+  const res = dias.map(d => { const l = prog.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente, pc(c.Realizado,l.length), ...((e) => [e, pc(e, l.length + e)])(extra.filter(x => x.d[0] === d).length)]; });
+  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente, pc(n.Realizado,total), extra.length, pc(extra.length, filas.length)]);
+  doc.autoTable({...base, startY:Math.max(fin2+4, 120), margin:{...base.margin, left:20, right:20}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes","% OK","No program.","% No prog."]], body:res,
+    didParseCell: h => { if(h.section === "body" && h.row.index === res.length-1) h.cell.styles.fontStyle = "bold"; }});
+  let y = doc.lastAutoTable.finalY + 8;
+  doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Detalle de actividades", 10, y);
+  doc.autoTable({...base, startY:y+3, head:[["Fecha","Especialidad","Bloque","Piso","Sector","Ejes","Elemento","Descripción","Estado"]],
+    body:filas.map(x => [x.d[0],x.d[2],x.d[3],x.d[5],x.d[6],x.d[7],x.d[8],(x.np ? "[NO PROGRAMADA] " : "") + x.d[9],estadoFila(x)]),
+    columnStyles:{0:{cellWidth:16},1:{cellWidth:28},2:{cellWidth:12},3:{cellWidth:14},4:{cellWidth:17},5:{cellWidth:16},6:{cellWidth:24},7:{cellWidth:46},8:{cellWidth:17}},
+    didParseCell: h => { if(h.section === "body" && h.column.index === 8){ h.cell.styles.fontStyle = "bold"; h.cell.styles.textColor = h.cell.raw === "Realizado" ? EST[0][2] : h.cell.raw === "Observado" ? EST[1][2] : [102,112,133]; } }});
+  // anexo: fotos de las observadas
+  const fotos = filas.filter(x => x.o === "SI").flatMap(x => (x.p || []).map(u => [x, idFoto(u)]));
+  let k = 0;
+  for(const [x,id] of fotos){
+    let img; try{ const r = await (await fetch(API_URL + "?foto=" + encodeURIComponent(id))).json(); if(!r.ok) continue; img = "data:image/jpeg;base64," + r.img; }catch(e){ continue; }
+    if(k % 6 === 0){ doc.addPage(); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Evidencia fotográfica de observadas", 10, 49); }
+    const cx = 10 + (k%2)*97, cy = 53 + Math.floor((k%6)/2)*77, m = doc.getImageProperties(img), e = Math.min(93/m.width, 62/m.height);
+    doc.addImage(img,"JPEG",cx + (93-m.width*e)/2, cy, m.width*e, m.height*e);
+    doc.setTextColor(0); doc.setFont("helvetica","normal"); doc.setFontSize(7);
+    doc.text(doc.splitTextToSize(`${x.d[0]} · ${x.d[3]} · ${x.d[5]} · Ejes ${x.d[7]} · ${x.d[9]}`, 93).slice(0,2), cx, cy+66);
+    k++;
+  }
+  const paginas = doc.getNumberOfPages();
+  for(let i = 1; i <= paginas; i++){ doc.setPage(i); cabecera(doc,img,desde,hasta); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Página ${i} de ${paginas}`, 200, 291, {align:"right"}); }
+  doc.save(`Reporte_NPI_${dmy(desde).replace(/\//g,".")}_al_${dmy(hasta).replace(/\//g,".")}.pdf`);
+}
+$("informe").onclick = () => {
+  if(!$("ini").value){ const l = new Date(); l.setDate(l.getDate() - (l.getDay()+6)%7); const s = new Date(l); s.setDate(s.getDate()+5); $("ini").value = ymd(l); $("fin").value = ymd(s); }
+  $("imsg").textContent = ""; $("inf").showModal();
+};
+$("icancel").onclick = () => $("inf").close();
+$("igen").onclick = async () => {
+  const d = $("ini").value, h = $("fin").value;
+  if(!d || !h || d > h){ $("imsg").textContent = "Revise las fechas."; return; }
+  $("igen").disabled = true; $("imsg").textContent = "";
+  try{ await informe(d,h); $("inf").close(); }catch(e){ $("imsg").textContent = e.message || "Sin conexión."; }
+  $("igen").disabled = false;
+};
 </script>
 </body>
 </html>
