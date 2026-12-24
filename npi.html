@@ -191,6 +191,14 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .mini.ok .ver{background:var(--okbg);color:var(--ok)}
 .hg{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-top:.3rem}
 .mini.mismo{background:#eef4fb}
+.seg input.x{appearance:none;-webkit-appearance:none;width:1.1rem;height:1.1rem;border:1.5px solid #767676;border-radius:3px;background:#fff;display:grid;place-content:center;cursor:pointer}
+.seg input.x:checked{background:#dc2626;border-color:#dc2626}
+.seg input.x:checked::after{content:"\2715";color:#fff;font-size:.8rem;font-weight:700;line-height:1}
+.seg label.obs{background:#fee2e2;border-color:#fca5a5;color:#991b1b;font-weight:700}
+.seg label.off{opacity:.5;cursor:not-allowed}
+.antes{align-self:center;font-size:.76rem;font-weight:700;color:var(--ok)}
+.mini.obs{border-left-color:#dc2626}
+.mini.obs .ver{background:#fee2e2;color:#991b1b}
 </style>
 </head>
 <body>
@@ -209,6 +217,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="rutas"><i class="fa-solid fa-route"></i> Rutas</button>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
+      <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
@@ -418,14 +427,26 @@ function leyenda(){
 
 // ===== SEGUIMIENTO: un check de realizado por actividad =====
 const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFnyQkfuqr6DjvtFWMJT29OLDVn3ZuuYBdXTmJUbpDucsJ9gQ/exec";   // <-- pegue aquí la URL /exec de Apps Script
-let CHECKS = {}, LISTA = [];
+let REG = [];   // filas de la hoja: una por actividad y día
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
 const clave = r => ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
-const datosDe = a => { const r = rows.find(x => clave(x) === a); return ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => r ? valor(r, k) : ""); };
+const iso = s => { const m = String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0") : String(s); };
+const corta = s => String(s).slice(0,5);
+// estado de una actividad en un día; la observación se arrastra hasta que se quite
+function estado(id, fecha){
+  const hoy = iso(fecha), mias = REG.filter(x => x.id === id).sort((a,b) => iso(b.d[0]).localeCompare(iso(a.d[0])));
+  const fila = mias.find(x => iso(x.d[0]) === hoy), ult = mias.find(x => iso(x.d[0]) <= hoy);
+  return {hecho: fila && fila.r === "SI" ? fila : null, obs: ult && ult.o === "SI" ? ult : null, antes: mias.find(x => iso(x.d[0]) < hoy && x.r === "SI")};
+}
 function seguimiento(r){
-  const a = clave(r), h = (CHECKS[a] || {}).HECHO;
-  return `<td data-k="SEGUIMIENTO"><div class="seg"><label class="${h ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="HECHO"${h ? " checked" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label><button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
+  const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes} = estado(a, f);
+  const d = `data-a="${esc(a)}" data-f="${esc(f)}"`;
+  return `<td data-k="SEGUIMIENTO"><div class="seg">
+<label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
+<label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
+${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
+<button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
 }
 // Historial: actividades guardadas en la hoja + las del NPI cargado, del mismo bloque, piso y sector
 const CAMPOS = ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"];
@@ -434,18 +455,18 @@ const cruza = (a, b) => { const x = partes(a), y = partes(b); return x.length ? 
 const abc = (a, b) => String(a || "").trim().localeCompare(String(b || "").trim(), "es", {numeric:true, sensitivity:"base"});
 function verHistorial(a){
   const base = rows.find(x => clave(x) === a); if(!base) return;
-  const mapa = new Map();
-  LISTA.forEach(x => mapa.set(x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))));
-  rows.forEach(r => mapa.set(clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))));
+  const mapa = new Map();   // una entrada por actividad y día
+  REG.forEach(x => mapa.set(x.id + "#" + iso(x.d[0]), [x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))]));
+  rows.forEach(r => mapa.set(clave(r) + "#" + iso(valor(r, "FECHA")), [clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))]));
   const bl = valor(base,"BLOQUE"), pi = valor(base,"PISO"), se = valor(base,"SECTOR");
-  const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
+  const lista = [...mapa.values()].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO))
     .map(([id,d]) => [id, d, cruza(se, d.SECTOR)])
     // primero el sector de la tarjeta; dentro de cada grupo, por ejes y luego por descripción
-    .sort((p,q) => q[2] - p[2] || abc(p[1].EJES, q[1].EJES) || abc(p[1].DESCRIPCION, q[1].DESCRIPCION));
+    .sort((p,q) => q[2] - p[2] || abc(p[1].EJES, q[1].EJES) || abc(p[1].DESCRIPCION, q[1].DESCRIPCION) || iso(q[1].FECHA).localeCompare(iso(p[1].FECHA)));
   $("htit").textContent = [bl, pi].filter(Boolean).join(" · ") + ` (${lista.length})`;
-  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const h = (CHECKS[id] || {}).HECHO;
+  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const {hecho:h, obs:o} = estado(id, d.FECHA);
     const titulo = !i || mismo !== lista[i-1][2] ? `<h4 class="hg">${mismo ? esc(se || "Sin sector") : "Otros sectores"}</h4>` : "";
-    return titulo + `<article class="mini${h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
+    return titulo + `<article class="mini${o ? " obs" : h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${o ? "✖ Observado · " + esc(o.ou) : h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
   $("hist").showModal(); $("hlist").parentElement.scrollTop = 0;
 }
 $("tbody").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if(b) verHistorial(b.dataset.h); });
@@ -464,13 +485,28 @@ $("quien").onclick = async () => {
   pintarUsuario();
 };
 async function traerChecks(){
-  if(!API_URL){ CHECKS = guardado("npi_checks") || {}; actualizar(); return; }
   try{
     const j = await (await fetch(API_URL, {cache:"no-store"})).json();
     if(!j.ok) throw new Error();
-    CHECKS = j.checks; LISTA = j.lista || []; actualizar();
+    REG = j.lista || []; actualizar();
   }catch(e){ aviso("<b>No se pudo leer el seguimiento.</b> Revise la conexión."); }
 }
+// text/plain evita el bloqueo CORS de Apps Script
+async function enviar(datos){
+  const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify(datos)})).json();
+  if(!j.ok) throw new Error(j.error);
+  REG = j.lista || [];
+}
+$("sync").onclick = async () => {
+  if(!rows.length){ aviso("Primero cargue el NPI.", true); return; }
+  if(!confirm(`¿Actualizar el Seguimiento con las ${rows.length} actividades del NPI ${META.npi || ""}?`)) return;
+  $("sync").disabled = true; aviso("Actualizando Seguimiento…", true);
+  try{
+    await enviar({accion:"sync", npi:META.npi || "", filas:rows.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
+    aviso("Seguimiento actualizado.", true); actualizar();
+  }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
+  $("sync").disabled = false;
+};
 function pedirUsuario(){
   // En celular se usa el correo con el que ingresó en index.html
   let correo = null; try{ correo = localStorage.getItem("eopnp_email"); }catch(e){}
@@ -482,22 +518,14 @@ function pedirUsuario(){
 }
 $("tbody").addEventListener("change", async e => {
   const x = e.target.closest("input[data-p]"); if(!x) return;
-  const act = x.dataset.a, paso = x.dataset.p, marcado = x.checked;
-  const u = API_URL ? await pedirUsuario() : {usuario:"Prueba"};
+  const act = x.dataset.a, fecha = x.dataset.f, tipo = x.dataset.p, marcado = x.checked;
+  const u = await pedirUsuario();
   if(!u){ actualizar(); return; }
   x.disabled = true;
   try{
-    if(API_URL){
-      // text/plain evita el bloqueo CORS de Apps Script
-      const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({...u, act, paso, marcado, npi:META.npi || "", datos:datosDe(act)})})).json();
-      if(!j.ok){ guardado("npi_usuario", null); throw new Error(j.error); }
-    }
-    CHECKS[act] = CHECKS[act] || {};
-    if(marcado) CHECKS[act][paso] = {u:u.usuario, f:new Date().toLocaleString("es-PE", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"})};
-    else delete CHECKS[act][paso];
-    if(!API_URL) guardado("npi_checks", CHECKS);
-    pintarUsuario();
-    aviso(API_URL ? "" : "Modo prueba: los checks solo se guardan en este equipo.", !API_URL);
+    const r = rows.find(y => clave(y) === act && valor(y, "FECHA") === fecha);
+    await enviar({...u, accion:"check", tipo, act, marcado, npi:META.npi || "", datos:CAMPOS.map(k => r ? valor(r, k) : "")});
+    pintarUsuario(); aviso("");
   }catch(err){ aviso("<b>No se guardó:</b> " + esc(err.message || "sin conexión")); }
   actualizar();
 });
