@@ -135,9 +135,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 </div>
 
 <dialog id="login"><form method="dialog">
-  <b>Identifíquese para marcar</b>
-  <input id="usu" placeholder="Nombre" autocomplete="username" required>
-  <input id="cla" type="password" placeholder="Clave" autocomplete="current-password" required>
+  <b>Escriba su nombre para marcar</b>
+  <input id="usu" placeholder="Nombre" autocomplete="name" pattern=".*\S.*" required>
   <div class="acts"><button class="btn" value="ok">Entrar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div>
 </form></dialog>
 
@@ -342,10 +341,13 @@ async function traerChecks(){
   }catch(e){ aviso("<b>No se pudo leer el seguimiento.</b> Revise la conexión."); }
 }
 function pedirUsuario(){
+  // En celular se usa el correo con el que ingresó en index.html
+  let correo = null; try{ correo = localStorage.getItem("eopnp_email"); }catch(e){}
+  if(correo && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return Promise.resolve({usuario:correo, correo});
   const s = guardado("npi_usuario");
   if(s) return Promise.resolve(s);
   return new Promise(ok => { const d = $("login"); d.returnValue = ""; d.showModal();
-    d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim(), clave:$("cla").value} : null; $("cla").value = ""; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
+    d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
 }
 $("tbody").addEventListener("change", async e => {
   const x = e.target.closest("input[data-p]"); if(!x) return;
