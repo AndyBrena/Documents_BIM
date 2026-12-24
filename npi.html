@@ -102,6 +102,17 @@ tbody tr td[data-k="SEGUIMIENTO"]{order:2;border-top:1px solid rgba(15,23,42,.08
 dialog{margin:auto;border:none;border-radius:10px;padding:1.2rem;width:min(320px,92vw)}
 dialog input{width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
 dialog::backdrop{background:rgba(15,23,42,.45)}
+.seg{align-items:center}
+.hbtn{margin-left:auto}
+#hist{width:min(640px,94vw);max-height:85vh;padding:0}
+.htop{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--pri);color:#fff;padding:.7rem 1rem;font-size:.9rem}
+.hlist{display:grid;gap:.5rem;padding:.8rem}
+.mini{border:1px solid var(--bd);border-left:4px solid var(--pen);border-radius:8px;padding:.55rem .7rem;font-size:.8rem;line-height:1.45}
+.mini.ok{border-left-color:var(--ok)}
+.mini header{display:flex;justify-content:space-between;gap:.6rem;font-weight:700}
+.mini small{color:var(--mut)}
+.ver{display:inline-block;margin-top:.3rem;border-radius:5px;padding:.1rem .45rem;font-weight:700;font-size:.74rem;background:var(--penbg);color:var(--pen)}
+.mini.ok .ver{background:var(--okbg);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -117,6 +128,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     <div class="acts">
       <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
+      <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
@@ -133,6 +145,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="rh"><b id="count"></b></div>
   <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 </div>
+
+<dialog id="hist"><div class="htop"><b id="htit"></b><button class="btn" id="hclose"><i class="fa-solid fa-xmark"></i> Cerrar</button></div><div class="hlist" id="hlist"></div></dialog>
 
 <dialog id="login"><form method="dialog">
   <b>Escriba su nombre para marcar</b>
@@ -313,21 +327,54 @@ function leyenda(){
 
 // ===== SEGUIMIENTO: un check de realizado por actividad =====
 const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFnyQkfuqr6DjvtFWMJT29OLDVn3ZuuYBdXTmJUbpDucsJ9gQ/exec";   // <-- pegue aquí la URL /exec de Apps Script
-let CHECKS = {};
+let CHECKS = {}, LISTA = [];
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
 const clave = r => ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
 const datosDe = a => { const r = rows.find(x => clave(x) === a); return ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => r ? valor(r, k) : ""); };
 function seguimiento(r){
   const a = clave(r), h = (CHECKS[a] || {}).HECHO;
-  return `<td data-k="SEGUIMIENTO"><div class="seg"><label class="${h ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="HECHO"${h ? " checked" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label></div></td>`;
+  return `<td data-k="SEGUIMIENTO"><div class="seg"><label class="${h ? "hecho" : ""}"><input type="checkbox" data-a="${esc(a)}" data-p="HECHO"${h ? " checked" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label><button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
 }
+// Historial: actividades guardadas en la hoja + las del NPI cargado, del mismo bloque, piso y sector
+const CAMPOS = ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"];
+const partes = t => String(t || "").split(",").map(norm).filter(Boolean);
+const cruza = (a, b) => { const x = partes(a), y = partes(b); return x.length ? x.some(v => y.includes(v)) : !y.length; };
+const orden = f => String(f).split("/").reverse().join("");
+function verHistorial(a){
+  const base = rows.find(x => clave(x) === a); if(!base) return;
+  const mapa = new Map();
+  LISTA.forEach(x => mapa.set(x.id, Object.fromEntries(CAMPOS.map((k,i) => [k, x.d[i]]))));
+  rows.forEach(r => mapa.set(clave(r), Object.fromEntries(CAMPOS.map(k => [k, valor(r, k)]))));
+  const bl = valor(base,"BLOQUE"), pi = valor(base,"PISO"), se = valor(base,"SECTOR");
+  const lista = [...mapa].filter(([,d]) => norm(d.BLOQUE) === norm(bl) && cruza(pi, d.PISO) && cruza(se, d.SECTOR))
+    .sort((p,q) => orden(q[1].FECHA).localeCompare(orden(p[1].FECHA)));
+  $("htit").textContent = [bl, pi, se].filter(Boolean).join(" · ") + ` (${lista.length})`;
+  $("hlist").innerHTML = lista.map(([id,d]) => { const h = (CHECKS[id] || {}).HECHO;
+    return `<article class="mini${h ? " ok" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
+  $("hist").showModal(); $("hlist").parentElement.scrollTop = 0;
+}
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if(b) verHistorial(b.dataset.h); });
+$("hclose").onclick = () => $("hist").close();
+// Nombre del usuario: se ve en el encabezado y se puede cambiar
+function pintarUsuario(){
+  const u = guardado("npi_usuario"); let correo = null; try{ correo = localStorage.getItem("eopnp_email"); }catch(e){}
+  const movil = correo && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  $("quien").hidden = !!movil;   // en celular manda el correo del login
+  $("qnom").textContent = u ? u.usuario + " · cambiar" : "Poner nombre";
+}
+$("quien").onclick = async () => {
+  const antes = guardado("npi_usuario");
+  guardado("npi_usuario", null); $("usu").value = antes ? antes.usuario : "";
+  if(!await pedirUsuario()) guardado("npi_usuario", antes);
+  pintarUsuario();
+};
 async function traerChecks(){
   if(!API_URL){ CHECKS = guardado("npi_checks") || {}; actualizar(); return; }
   try{
     const j = await (await fetch(API_URL, {cache:"no-store"})).json();
     if(!j.ok) throw new Error();
-    CHECKS = j.checks; actualizar();
+    CHECKS = j.checks; LISTA = j.lista || []; actualizar();
   }catch(e){ aviso("<b>No se pudo leer el seguimiento.</b> Revise la conexión."); }
 }
 function pedirUsuario(){
@@ -355,6 +402,7 @@ $("tbody").addEventListener("change", async e => {
     if(marcado) CHECKS[act][paso] = {u:u.usuario, f:new Date().toLocaleString("es-PE", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"})};
     else delete CHECKS[act][paso];
     if(!API_URL) guardado("npi_checks", CHECKS);
+    pintarUsuario();
     aviso(API_URL ? "" : "Modo prueba: los checks solo se guardan en este equipo.", !API_URL);
   }catch(err){ aviso("<b>No se guardó:</b> " + esc(err.message || "sin conexión")); }
   actualizar();
@@ -407,6 +455,7 @@ $("instalar").onclick = async () => {
 };
 window.addEventListener("appinstalled", () => { $("instalar").hidden = true; });
 
+pintarUsuario();
 cargarRemoto();
 traerChecks();
 </script>
