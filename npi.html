@@ -11,6 +11,8 @@
 <link rel="icon" type="image/webp" href="cesel_logotipo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
@@ -218,7 +220,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
-      <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
+      <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Informe</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
   </header>
@@ -255,6 +257,13 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="acts"><button class="btn" value="ok">Entrar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div>
 </form></dialog>
 
+<dialog id="inf">
+  <b>Informe de actividades</b>
+  <label for="ini">Fecha de inicio</label><input type="date" id="ini">
+  <label for="fin">Fecha de fin</label><input type="date" id="fin">
+  <p id="imsg" style="color:#b91c1c;font-size:.82rem"></p>
+  <div style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" class="btn" id="icancel">Cancelar</button><button type="button" class="btn" id="igen"><i class="fa-solid fa-file-pdf"></i> Generar PDF</button></div>
+</dialog>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -395,7 +404,6 @@ async function cargarRemoto(){
     
   }
 }
-$("manual").onclick = () => $("file").click();
 $("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const nombreArchivo = f.name, r = new FileReader();
   r.onload = ev => { try{ cargarDatos(leer(new Uint8Array(ev.target.result)), nombreArchivo); aviso(""); }catch(err){ aviso("<b>No se pudo leer el archivo.</b> " + esc(err.message)); } };
   r.readAsArrayBuffer(f); e.target.value = ""; };
@@ -765,6 +773,81 @@ $("rmapa").addEventListener("click", e => {
 pintarUsuario();
 cargarRemoto();
 traerChecks();
+
+// ===== INFORME PDF: datos de la hoja Seguimiento (conteo por actividad y día) =====
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const dmy = s => s.split("-").reverse().join("/");
+const EST = [["Realizado","Realizadas",[46,158,91]], ["Observado","Observadas",[217,54,54]], ["Pendiente","Pendientes",[195,202,213]]];
+const estadoFila = x => x.o === "SI" ? "Observado" : x.r === "SI" ? "Realizado" : "Pendiente";
+function logo(){
+  return new Promise(ok => { const im = new Image();
+    im.onload = () => { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im,0,0); try{ ok({src:c.toDataURL("image/png"), w:c.width, h:c.height}); }catch(e){ ok(null); } };
+    im.onerror = () => ok(null); im.src = "cesel_logotipo.webp"; });
+}
+function dona(n, total){
+  const c = document.createElement("canvas"); c.width = c.height = 500; const g = c.getContext("2d"); let a = -Math.PI/2;
+  EST.forEach(([k,,col]) => { if(!n[k]) return; const b = a + 2*Math.PI*n[k]/total; g.beginPath(); g.arc(250,250,245,a,b); g.arc(250,250,150,b,a,true); g.closePath(); g.fillStyle = `rgb(${col})`; g.fill(); g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(); a = b; });
+  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.font = "bold 80px Arial"; g.fillText(Math.round(100*n.Realizado/total) + "%", 250, 262);
+  g.font = "34px Arial"; g.fillText("realizado", 250, 312);
+  return c.toDataURL("image/png");
+}
+function cabecera(doc, img, desde, hasta){
+  const x = 10, y = 8, W = 190;
+  doc.setDrawColor(0); doc.setLineWidth(.25); doc.setTextColor(0);
+  doc.rect(x,y,W,34); doc.line(x,y+24,x+W,y+24); doc.line(x+42,y,x+42,y+24); doc.line(x+140,y,x+140,y+34);
+  doc.line(x+42,y+12,x+W,y+12); [16,20].forEach(d => doc.line(x+140,y+d,x+W,y+d)); doc.line(x+165,y,x+165,y+34);
+  if(img){ const k = Math.min(36/img.w, 18/img.h); doc.addImage(img.src,"PNG",x+21-img.w*k/2,y+12-img.h*k/2,img.w*k,img.h*k); }
+  const t = (s,cx,cy,tam,neg,al) => { doc.setFont("helvetica", neg ? "bold" : "normal"); doc.setFontSize(tam); doc.text(s,cx,cy,{align:al||"center", baseline:"middle"}); };
+  t("INFORME", x+91, y+6, 11, true);
+  t("Reporte de Actividades NPI", x+91, y+16, 9.5, true); t(`del ${dmy(desde)} al ${dmy(hasta)}`, x+91, y+20.5, 9.5, true);
+  t("Código de Proyecto:", x+163.5, y+6, 7, false, "right"); t("240800", x+177.5, y+6, 9, true);
+  [["Elaborado","AABA"],["Revisado","AABA"],["Aprobado","WJRL"]].forEach(([a,b],i) => { t(a, x+152.5, y+14+4*i, 7); t(b, x+177.5, y+14+4*i, 7); });
+  doc.setFont("helvetica","bold"); doc.setFontSize(7);
+  doc.text(doc.splitTextToSize("Proyecto: “Ampliación y Mejoramiento del Servicio de Formación Policial de la Escuela de Oficiales de la Policía Nacional del Perú”, SNIP 256073", 134), x+70, y+29, {align:"center", baseline:"middle"});
+  t("Actualizado", x+152.5, y+29, 7); t(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}), x+177.5, y+29, 8, true);
+}
+async function informe(desde, hasta){
+  const j = await (await fetch(API_URL, {cache:"no-store"})).json();
+  if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
+  const a = desde.replace(/-/g,""), b = hasta.replace(/-/g,"");
+  const filas = (j.lista || []).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b)
+    .sort((p,q) => iso(p.d[0]).localeCompare(iso(q.d[0])) || abc(p.d[3],q.d[3]));
+  if(!filas.length) throw new Error("No hay actividades en esas fechas.");
+  const cuenta = l => { const n = {Realizado:0, Observado:0, Pendiente:0}; l.forEach(x => n[estadoFila(x)]++); return n; };
+  const n = cuenta(filas), total = filas.length, img = await logo();
+  const doc = new jspdf.jsPDF({unit:"mm", format:"a4"});
+  doc.addImage(dona(n,total),"PNG",35,46,44,44);
+  doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text(`Actividades planteadas: ${total}`, 100, 56);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  EST.forEach(([k,pl,col],i) => { doc.setFillColor(...col); doc.rect(100,62+i*8,4,4,"F"); doc.text(`${pl}: ${n[k]}  (${(100*n[k]/total).toFixed(1)}%)`, 107, 65.3+i*8); });
+  const base = {theme:"grid", headStyles:{fillColor:[27,79,147]}, styles:{fontSize:7, cellPadding:1.2, valign:"middle", lineColor:[213,219,229]}, margin:{left:10, right:10, top:46, bottom:12}};
+  const dias = [...new Set(filas.map(x => x.d[0]))];
+  const res = dias.map(d => { const l = filas.filter(x => x.d[0] === d), c = cuenta(l); return [d, l.length, c.Realizado, c.Observado, c.Pendiente]; });
+  res.push(["TOTAL", total, n.Realizado, n.Observado, n.Pendiente]);
+  doc.autoTable({...base, startY:93, margin:{...base.margin, left:30, right:30}, styles:{...base.styles, halign:"center", cellPadding:1}, head:[["Fecha","Planteadas","Realizadas","Observadas","Pendientes"]], body:res,
+    didParseCell: h => { if(h.section === "body" && h.row.index === res.length-1) h.cell.styles.fontStyle = "bold"; }});
+  let y = doc.lastAutoTable.finalY + 8;
+  doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Detalle de actividades", 10, y);
+  doc.autoTable({...base, startY:y+3, head:[["Fecha","Especialidad","Bloque","Piso","Sector","Ejes","Elemento","Descripción","Estado"]],
+    body:filas.map(x => [x.d[0],x.d[2],x.d[3],x.d[5],x.d[6],x.d[7],x.d[8],x.d[9],estadoFila(x)]),
+    columnStyles:{0:{cellWidth:16},1:{cellWidth:28},2:{cellWidth:12},3:{cellWidth:14},4:{cellWidth:17},5:{cellWidth:16},6:{cellWidth:24},7:{cellWidth:46},8:{cellWidth:17}},
+    didParseCell: h => { if(h.section === "body" && h.column.index === 8){ h.cell.styles.fontStyle = "bold"; h.cell.styles.textColor = h.cell.raw === "Realizado" ? EST[0][2] : h.cell.raw === "Observado" ? EST[1][2] : [102,112,133]; } }});
+  const paginas = doc.getNumberOfPages();
+  for(let i = 1; i <= paginas; i++){ doc.setPage(i); cabecera(doc,img,desde,hasta); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Página ${i} de ${paginas}`, 200, 291, {align:"right"}); }
+  doc.save(`Informe_NPI_${dmy(desde).replace(/\//g,".")}_al_${dmy(hasta).replace(/\//g,".")}.pdf`);
+}
+$("informe").onclick = () => {
+  if(!$("ini").value){ const l = new Date(); l.setDate(l.getDate() - (l.getDay()+6)%7); const s = new Date(l); s.setDate(s.getDate()+5); $("ini").value = ymd(l); $("fin").value = ymd(s); }
+  $("imsg").textContent = ""; $("inf").showModal();
+};
+$("icancel").onclick = () => $("inf").close();
+$("igen").onclick = async () => {
+  const d = $("ini").value, h = $("fin").value;
+  if(!d || !h || d > h){ $("imsg").textContent = "Revise las fechas."; return; }
+  $("igen").disabled = true; $("imsg").textContent = "";
+  try{ await informe(d,h); $("inf").close(); }catch(e){ $("imsg").textContent = e.message || "Sin conexión."; }
+  $("igen").disabled = false;
+};
 </script>
 </body>
 </html>
