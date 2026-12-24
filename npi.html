@@ -176,6 +176,7 @@ tbody tr td[data-k="SEGUIMIENTO"]{order:2;border-top:1px solid rgba(15,23,42,.08
 .seg label{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .7rem;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:pointer;font-size:.82rem}
 .seg label.hecho{background:var(--okbg);border-color:#86efac}
 .seg input{width:1.1rem;height:1.1rem;accent-color:var(--ok)}
+.mf{width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);display:block}
 .seg small{color:var(--mut)}
 dialog{margin:auto;border:none;border-radius:10px;padding:1.2rem;width:min(320px,92vw)}
 dialog input{width:100%;padding:.6rem;margin:.3rem 0;border:1px solid var(--bd);border-radius:6px;font-size:1rem}
@@ -257,6 +258,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="acts"><button class="btn" value="ok">Entrar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div>
 </form></dialog>
 
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <dialog id="inf">
   <b>Reporte de actividades</b>
   <label for="ini">Fecha de inicio</label><input type="date" id="ini">
@@ -445,17 +447,21 @@ const corta = s => String(s).slice(0,5);
 function estado(id, fecha){
   const hoy = iso(fecha), mias = REG.filter(x => x.id === id).sort((a,b) => iso(b.d[0]).localeCompare(iso(a.d[0])));
   const fila = mias.find(x => iso(x.d[0]) === hoy), ult = mias.find(x => iso(x.d[0]) <= hoy);
-  return {hecho: fila && fila.r === "SI" ? fila : null, obs: ult && ult.o === "SI" ? ult : null, antes: mias.find(x => iso(x.d[0]) < hoy && x.r === "SI")};
+  const fotos = [...new Set([...((fila && fila.p) || []), ...((ult && ult.o === "SI" && ult.p) || [])])];
+  return {fotos, hecho: fila && fila.r === "SI" ? fila : null, obs: ult && ult.o === "SI" ? ult : null, antes: mias.find(x => iso(x.d[0]) < hoy && x.r === "SI")};
 }
 function seguimiento(r){
-  const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes} = estado(a, f);
+  const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes, fotos} = estado(a, f);
   const d = `data-a="${esc(a)}" data-f="${esc(f)}"`;
   return `<td data-k="SEGUIMIENTO"><div class="seg">
 <label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
 <label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
 ${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
+<button type="button" class="btn" data-c="${esc(a)}" data-f="${esc(f)}"><i class="fa-solid fa-camera"></i> Foto</button>
+${fotos.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="mf" loading="lazy" alt="Foto" src="https://drive.google.com/thumbnail?id=${esc(idFoto(u))}&sz=w200"></a>`).join("")}
 <button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
 }
+const idFoto = u => (String(u).match(/\/d\/([\w-]+)/) || [])[1] || "";
 // Historial: actividades guardadas en la hoja + las del NPI cargado, del mismo bloque, piso y sector
 const CAMPOS = ["FECHA","HORA","ESPECIALIDAD","BLOQUE","ENCARGADOC","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"];
 const partes = t => String(t || "").split(",").map(norm).filter(Boolean);
@@ -524,6 +530,25 @@ function pedirUsuario(){
   return new Promise(ok => { const d = $("login"); d.returnValue = ""; d.showModal();
     d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
 }
+// ===== FOTOS =====
+let fotoDe = null;
+$("tbody").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; fotoDe = {a:b.dataset.c, f:b.dataset.f}; $("cam").value = ""; $("cam").click(); });
+// reduce a 1280 px antes de enviar (unos 200-300 KB)
+function reducir(file){
+  return new Promise((ok, mal) => { const im = new Image(), url = URL.createObjectURL(file);
+    im.onload = () => { const k = Math.min(1, 1280/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .72).split(",")[1]); };
+    im.onerror = () => mal(new Error("No se pudo leer la imagen")); im.src = url; });
+}
+$("cam").onchange = async () => {
+  const file = $("cam").files[0]; if(!file || !fotoDe) return;
+  const r = rows.find(x => clave(x) === fotoDe.a && valor(x,"FECHA") === fotoDe.f); if(!r) return;
+  const u = await pedirUsuario(); if(!u) return; pintarUsuario();
+  aviso("Subiendo foto…", true);
+  try{
+    await enviar({accion:"foto", act:fotoDe.a, datos:CAMPOS.map(k => valor(r,k)), usuario:u.usuario, npi:META.npi || "", img:await reducir(file)});
+    aviso("Foto guardada.", true); actualizar();
+  }catch(e){ aviso("<b>No se guardó la foto:</b> " + esc(e.message || "sin conexión")); }
+};
 $("tbody").addEventListener("change", async e => {
   const x = e.target.closest("input[data-p]"); if(!x) return;
   const act = x.dataset.a, fecha = x.dataset.f, tipo = x.dataset.p, marcado = x.checked;
@@ -854,6 +879,18 @@ async function informe(desde, hasta){
     body:filas.map(x => [x.d[0],x.d[2],x.d[3],x.d[5],x.d[6],x.d[7],x.d[8],x.d[9],estadoFila(x)]),
     columnStyles:{0:{cellWidth:16},1:{cellWidth:28},2:{cellWidth:12},3:{cellWidth:14},4:{cellWidth:17},5:{cellWidth:16},6:{cellWidth:24},7:{cellWidth:46},8:{cellWidth:17}},
     didParseCell: h => { if(h.section === "body" && h.column.index === 8){ h.cell.styles.fontStyle = "bold"; h.cell.styles.textColor = h.cell.raw === "Realizado" ? EST[0][2] : h.cell.raw === "Observado" ? EST[1][2] : [102,112,133]; } }});
+  // anexo: fotos de las observadas
+  const fotos = filas.filter(x => x.o === "SI").flatMap(x => (x.p || []).map(u => [x, idFoto(u)]));
+  let k = 0;
+  for(const [x,id] of fotos){
+    let img; try{ const r = await (await fetch(API_URL + "?foto=" + encodeURIComponent(id))).json(); if(!r.ok) continue; img = "data:image/jpeg;base64," + r.img; }catch(e){ continue; }
+    if(k % 6 === 0){ doc.addPage(); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text("Evidencia fotográfica de observadas", 10, 49); }
+    const cx = 10 + (k%2)*97, cy = 53 + Math.floor((k%6)/2)*77, m = doc.getImageProperties(img), e = Math.min(93/m.width, 62/m.height);
+    doc.addImage(img,"JPEG",cx + (93-m.width*e)/2, cy, m.width*e, m.height*e);
+    doc.setTextColor(0); doc.setFont("helvetica","normal"); doc.setFontSize(7);
+    doc.text(doc.splitTextToSize(`${x.d[0]} · ${x.d[3]} · ${x.d[5]} · Ejes ${x.d[7]} · ${x.d[9]}`, 93).slice(0,2), cx, cy+66);
+    k++;
+  }
   const paginas = doc.getNumberOfPages();
   for(let i = 1; i <= paginas; i++){ doc.setPage(i); cabecera(doc,img,desde,hasta); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Página ${i} de ${paginas}`, 200, 291, {align:"right"}); }
   doc.save(`Reporte_NPI_${dmy(desde).replace(/\//g,".")}_al_${dmy(hasta).replace(/\//g,".")}.pdf`);
