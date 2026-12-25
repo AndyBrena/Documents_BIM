@@ -1018,7 +1018,9 @@ async function informe(desde, hasta){
   doc.save(`Reporte_NPI_${dmy(desde).replace(/\//g,".")}_al_${dmy(hasta).replace(/\//g,".")}.pdf`);
 }
 $("informe").onclick = () => {
-  if(!$("ini").value){ const l = new Date(); l.setDate(l.getDate() - (l.getDay()+6)%7); const s = new Date(l); s.setDate(s.getDate()+5); $("ini").value = ymd(l); $("fin").value = ymd(s); }
+  // semana actual (lunes a sábado); un cambio manual se respeta hasta que empiece otra semana
+  const l = new Date(); l.setDate(l.getDate() - (l.getDay()+6)%7); const s = new Date(l); s.setDate(s.getDate()+5);
+  if(!$("ini").value || $("ini").dataset.sem !== ymd(l)){ $("ini").dataset.sem = ymd(l); $("ini").value = ymd(l); $("fin").value = ymd(s); }
   $("imsg").textContent = ""; $("inf").showModal();
 };
 $("icancel").onclick = () => $("inf").close();
