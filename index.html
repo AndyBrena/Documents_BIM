@@ -709,7 +709,7 @@
   <script>
     // Verificar si ya inició sesión previamente
     document.addEventListener("DOMContentLoaded", function() {
-      if (sessionStorage.getItem("eopnp_logged") === "true") {
+      if (localStorage.getItem("eopnp_logged") === "true") {
         mostrarContenido();
       }
     });
@@ -728,7 +728,7 @@
         const usuarioValido = usuarios.find(u => u.email.toLowerCase() === emailInput);
 
         if (usuarioValido) {
-          sessionStorage.setItem("eopnp_logged", "true");
+          localStorage.setItem("eopnp_logged", "true");
           errorMsg.style.display = "none";
           mostrarContenido();
         } else {
@@ -742,12 +742,15 @@
     }
 
     function mostrarContenido() {
+      // Si llegó desde otra página, volver a ella
+      const ir = new URLSearchParams(location.search).get("ir") || "";
+      if (/^\/(npi|incidencias|buscador_interactivo)(\.html)?(\?app=1)?$/.test(ir)) { location.replace(ir); return; }
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("main-content").style.display = "block";
     }
 
     function cerrarSesion() {
-      sessionStorage.removeItem("eopnp_logged");
+      localStorage.removeItem("eopnp_logged");
       location.reload();
     }
 
