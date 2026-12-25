@@ -345,6 +345,9 @@ function fmt(c){
   }
   return String(c.w ?? c.v ?? "").trim();
 }
+// EJES siempre es texto: si Excel convirtió "1-5" en fecha, se devuelve como "1 - 5"
+const ejeTxt = t => String(t ?? "").replace(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/, (m,d,n) => `${+d} - ${+n}`);
+const ejes = lista => (lista || []).map(x => { if(x.d) x.d[7] = ejeTxt(x.d[7]); return x; });
 const dividir = (t, sep) => String(t || "").split(sep).map(x => x.trim()).filter(Boolean);
 
 function analizarHoja(ws){
@@ -376,7 +379,7 @@ function analizarHoja(ws){
 
   const out = [];
   for(let r = h + 1; r <= rg.e.r; r++){
-    const cells = cols.map(k => fmt(ws[A({r,c:k.c})]));
+    const cells = cols.map(k => k.key === "EJES" ? ejeTxt(fmt(ws[A({r,c:k.c})])) : fmt(ws[A({r,c:k.c})]));
     const L = ws[A({r,c:linkC})], urls = [];
     // prioridad: URLs escritas en el texto de la celda; si no hay, el hipervínculo de la celda
     ((L ? fmt(L) : "").match(/https?:\/\/[^\s|;,<>"]+/g) || []).forEach(u => urls.push(u));
@@ -558,14 +561,14 @@ async function traerChecks(){
   try{
     const j = await (await fetch(API_URL, {cache:"no-store"})).json();
     if(!j.ok) throw new Error();
-    REG = j.lista || []; actualizar();
+    REG = ejes(j.lista); actualizar();
   }catch(e){ aviso("<b>No se pudo leer el seguimiento.</b> Revise la conexión."); }
 }
 // text/plain evita el bloqueo CORS de Apps Script
 async function enviar(datos){
   const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify(datos)})).json();
   if(!j.ok) throw new Error(j.error);
-  REG = j.lista || [];
+  REG = ejes(j.lista);
 }
 $("sync").onclick = async () => {
   const prog = rows.filter(r => !r.np);
@@ -977,7 +980,7 @@ async function informe(desde, hasta){
   const j = await (await fetch(API_URL, {cache:"no-store"})).json();
   if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
   const a = desde.replace(/-/g,""), b = hasta.replace(/-/g,"");
-  const filas = (j.lista || []).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b)
+  const filas = ejes(j.lista).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b)
     .sort((p,q) => iso(p.d[0]).localeCompare(iso(q.d[0])) || abc(p.d[3],q.d[3]));
   if(!filas.length) throw new Error("No hay actividades en esas fechas.");
   const cuenta = l => { const n = {Realizado:0, Observado:0, Pendiente:0}; l.forEach(x => n[estadoFila(x)]++); return n; };
