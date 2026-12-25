@@ -401,6 +401,24 @@
       .side button span { display:none; }
       .link-list { grid-template-columns:1fr; }
     }
+
+    /* Pie visible sin bajar la pantalla */
+    body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
+    .login-container { flex:1; min-height:0; }
+    #main-content { flex:1 0 auto; }
+    body > #contacto { flex:0 0 auto !important; margin-top:0 !important; }
+    /* Encabezado en celular, igual que NPI */
+    .cab { display:none; }
+    @media (max-width:768px) {
+      .cab { display:flex; align-items:center; gap:.8rem; padding:1rem 0; }
+      .cab img { height:36px; padding-right:.8rem; border-right:2px solid #cbd5e1; }
+      .cab h1 { font-size:1.25rem; color:#1a4175; letter-spacing:-.5px; }
+      .cab p { font-size:.92rem; color:#64748b; }
+      .cab button { margin-left:auto; border:none; background:none; color:#475569; font-size:1.1rem; padding:.4rem; cursor:pointer; }
+      .side img, .side button, .titulo { display:none; }
+      .side { position:sticky; padding:.35rem .25rem; }
+      .side nav { padding:0; }
+    }
   </style>
 </head>
 <body>
@@ -427,6 +445,12 @@
   <!-- CONTENIDO PRINCIPAL DEL HUB (PROTEGIDO) -->
   <div id="main-content">
     
+    <div class="cab">
+      <img src="cesel_logotipo.webp" alt="CESEL Ingenieros Logo">
+      <div><h1>EOPNP - SUPERVISIÓN</h1><p>BIM - ING. ANDY BREÑA</p></div>
+      <button onclick="cerrarSesion()" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+
     <aside class="side">
       <img src="cesel_logotipo.webp" alt="CESEL Ingenieros Logo">
       <nav>
