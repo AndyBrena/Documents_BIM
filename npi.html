@@ -215,7 +215,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .acts .btn[hidden]{display:none}
 .acts .btn i{font-size:1.05rem}
 .acts .btn::after{font-size:.6rem;font-weight:600}
-.acts a.btn::after{content:"Inicio"}
+.acts a.btn::after{content:"Inicio"}.acts a#apk::after{content:"App"}
 #gps::after{content:"Ubicación"}#rutas::after{content:"Rutas"}#nueva::after{content:"Nueva"}#sync::after{content:"Actualizar"}#informe::after{content:"Reporte"}#instalar::after{content:"Instalar"}#quien::after{content:"Nombre"}#qnom{display:none}
 #gps.on{background:#2563eb;color:#fff}
 .hero{flex-wrap:nowrap!important;justify-content:center;align-items:center;column-gap:.5rem!important;padding-left:.6rem!important;padding-right:.6rem!important;white-space:nowrap}
@@ -251,6 +251,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
       <button class="btn" id="nueva"><i class="fa-solid fa-plus"></i> Nueva actividad</button>
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
+      <a class="btn" id="apk" href="NPI.apk" download hidden><i class="fa-solid fa-download"></i> Descargar app</a>
       <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Reporte</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
@@ -1032,5 +1033,7 @@ $("igen").onclick = async () => {
 <style>body{padding-bottom:0!important}</style>
 <footer id="contacto" style="position:sticky;top:100vh;flex:0 0 100%;width:100%;box-sizing:border-box;text-align:right;padding:14px 12px;margin-top:24px;background:#000;box-shadow:0 0 0 100vmax #000;clip-path:inset(0 -100vmax);font:13px/2 system-ui,Arial,sans-serif;color:#fff">
 <b>Ing. Andy Breña</b> · Área BIM<br><a href="https://wa.me/51930731396" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap">WhatsApp +51 930 731 396</a> · <a href="mailto:abrena@cesel.com.pe" style="color:inherit;white-space:nowrap">abrena@cesel.com.pe</a></footer>
+<style>#apk[hidden]{display:none!important}</style>
+<script>if(/Android/i.test(navigator.userAgent)) document.getElementById("apk").hidden = false;</script>
 </body>
 </html>
