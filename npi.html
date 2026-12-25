@@ -254,7 +254,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
       <a class="btn" id="apk" href="NPI.apk" download hidden><i class="fa-solid fa-download"></i> Descargar app</a>
       <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Reporte</button>
-      <button class="btn" id="salir" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html'+(localStorage.getItem('npi_app')?'?ir=%2Fnpi.html%3Fapp%3D1':'')"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+      <button class="btn" id="salir" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html?ir='+encodeURIComponent(location.pathname+location.search)"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
   </header>

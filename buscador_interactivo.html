@@ -121,7 +121,7 @@ table.d td.ac{flex:0 0 100%;order:3}
     <div class="actions noprint">
       <a href="index.html" class="btn-header"><i class="fa-solid fa-house"></i><span>Panel principal</span></a>
       <button class="btn-header" id="change"><i class="fa-solid fa-file-excel"></i><span>Cargar otro Excel</span></button>
-      <button class="btn-header" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html'"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
+      <button class="btn-header" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html?ir='+encodeURIComponent(location.pathname+location.search)"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
     </div>
   </header>
 
