@@ -1,0 +1,5 @@
+{
+  "redirects": [
+    { "source": "/npi", "destination": "/npi.html", "permanent": false }
+  ]
+}
