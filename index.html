@@ -365,6 +365,42 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* DISEÑO CON MENÚ LATERAL */
+    body { background:#f4f6f9; }
+    #main-content { padding:1.8rem 2.5rem 1rem; margin-left:230px; }
+    .side { position:fixed; z-index:10; top:0; bottom:0; left:0; width:230px; background:#14335f; padding:1.5rem 1rem; display:flex; flex-direction:column; overflow-y:auto; }
+    .side img { align-self:flex-start; height:40px; background:#fff; padding:5px; border-radius:6px; margin-bottom:1.75rem; }
+    .side nav { display:flex; flex-direction:column; gap:2px; }
+    .side a, .side button { display:flex; align-items:center; gap:.7rem; padding:.75rem; border:none; border-radius:8px; background:none; color:#cbd5e1; font-size:.9rem; text-decoration:none; cursor:pointer; }
+    .side a i, .side button i { width:20px; text-align:center; }
+    .side a:hover, .side button:hover, .side a.on { background:rgba(255,255,255,.13); color:#fff; }
+    .side button { margin-top:auto; }
+    .titulo { font-size:1.4rem; color:#1e293b; max-width:1100px; }
+    .search-box.global { max-width:1100px; margin:1.1rem 0 1.4rem; }
+    .search-box.global input { background:#fff; padding-top:.75rem; padding-bottom:.75rem; border-radius:8px; }
+    .main-grid { grid-template-columns:1fr; gap:1.1rem; max-width:1100px; margin:0; }
+    .main-grid section { position:relative; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:.9rem 1.25rem; }
+    .column-title { margin:0 0 .5rem; font-size:.9rem; color:#1a5293; }
+    .column-title h2 { font-size:.95rem; }
+    .column-title i { display:none; }
+    .card { border:none; box-shadow:none; padding:0; }
+    .link-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:2rem; row-gap:0; align-items:start; }
+    .btn-solid, .btn-solid:hover, .accordion-header { background:none; color:#1e293b; border:none; border-top:1px solid #eef2f7; border-radius:0; padding:.8rem .25rem; font-weight:500; }
+    .btn-solid:hover, .accordion-header:hover { background:#f1f5f9; }
+    .btn-solid i { color:#64748b; width:18px; }
+    .accordion-content { padding:.25rem 0 .6rem .5rem; }
+    @media (max-width:768px) {
+      #main-content { margin-left:0; padding:0 .9rem 1rem; }
+      .side { position:sticky; bottom:auto; width:auto; margin:0 -.9rem 1rem; padding:.6rem .25rem 0; overflow:visible; }
+      .side img { margin:0 0 .6rem .6rem; height:34px; }
+      .side nav { flex-direction:row; padding-bottom:.4rem; }
+      .side a { flex:1; min-width:0; flex-direction:column; gap:4px; padding:.45rem 0; font-size:.6rem; }
+      .side a i { font-size:1rem; }
+      .side button { position:absolute; top:.7rem; right:.5rem; margin:0; }
+      .side button span { display:none; }
+      .link-list { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
@@ -391,45 +427,22 @@
   <!-- CONTENIDO PRINCIPAL DEL HUB (PROTEGIDO) -->
   <div id="main-content">
     
-    <header class="header">
-      <div class="header-brand">
-        <div class="logo-container">
-          <img src="cesel_logotipo.webp" alt="CESEL Ingenieros Logo">
-        </div>
-        <div class="header-text">
-          <h1>EOPNP - SUPERVISIÓN</h1>
-          <p>EOPNP - SUPERVISIÓN - HECHO POR ING. ANDY BREÑA</p>
-        </div>
-      </div>
+    <aside class="side">
+      <img src="cesel_logotipo.webp" alt="CESEL Ingenieros Logo">
+      <nav>
+        <a href="index.html" class="on"><i class="fa-solid fa-house"></i><span>Inicio</span></a>
+        <a href="npi.html" target="_blank"><i class="fa-solid fa-clipboard-check"></i><span>NPI</span></a>
+        <a href="incidencias.html" target="_blank"><i class="fa-solid fa-triangle-exclamation"></i><span>Incidencias</span></a>
+        <a href="buscador_interactivo.html" target="_blank"><i class="fa-solid fa-file-circle-check"></i><span>Protocolos</span></a>
+        <a href="https://owa.cesel.com.pe" target="_blank"><i class="fa-solid fa-envelope"></i><span>Correo</span></a>
+        <a href="https://www.cesel.com.pe/intranets/" target="_blank"><i class="fa-solid fa-network-wired"></i><span>Intranet</span></a>
+      </nav>
+      <button onclick="cerrarSesion()" title="Cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i><span>Cerrar sesión</span></button>
+    </aside>
 
-      <div class="header-actions">
-        <a href="npi.html" target="_blank" class="btn-header">
-          <i class="fa-solid fa-clipboard-check"></i>
-          <span>NPI</span>
-        </a>
-        <a href="incidencias.html" target="_blank" class="btn-header">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>Incidencias</span>
-        </a>
-        <a href="https://owa.cesel.com.pe" target="_blank" class="btn-header">
-          <i class="fa-regular fa-envelope"></i>
-          <span>Correo</span>
-        </a>
-        <a href="https://www.cesel.com.pe/intranets/" target="_blank" class="btn-header">
-          <i class="fa-solid fa-network-wired"></i>
-          <span>Intranet</span>
-        </a>
-        <!-- Protocolos -->
-        <a href="buscador_interactivo.html" target="_blank" class="btn-header">
-          <i class="fa-solid fa-file-circle-check"></i>
-          <span>Protocolos</span>
-        </a>
-        <button class="btn-logout" onclick="cerrarSesion()">
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <span>Cerrar Sesión</span>
-        </button>
-      </div>
-    </header>
+    <h1 class="titulo">EOPNP - SUPERVISIÓN</h1>
+    <div class="search-box global"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Buscar enlace..." aria-label="Buscar enlace" oninput="filterLinks(this,'bim-list');filterLinks(this,'cesel-list')"></div>
+
 
     <main class="main-grid">
 
@@ -441,10 +454,6 @@
         </div>
 
         <div class="card">
-          <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="Buscar enlace..." onkeyup="filterLinks(this, 'bim-list')">
-          </div>
 
           <div class="link-list" id="bim-list">
             
@@ -569,10 +578,6 @@
         </div>
 
         <div class="card">
-          <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="Buscar enlace..." onkeyup="filterLinks(this, 'cesel-list')">
-          </div>
 
           <div class="link-list" id="cesel-list">
             
