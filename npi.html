@@ -208,6 +208,30 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .mini.obs{border-left-color:#dc2626}
 .mini.obs .ver{background:#fee2e2;color:#991b1b}
 </style>
+<style>
+@media(max-width:900px){
+.header .acts{width:100%;display:flex;flex-wrap:nowrap;gap:2px;padding:.3rem;background:#14335f;border-radius:10px}
+.acts .btn{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:.45rem 0;background:none;color:#cbd5e1;border-radius:8px;font-size:0}
+.acts .btn[hidden]{display:none}
+.acts .btn i{font-size:1.05rem}
+.acts .btn::after{font-size:.6rem;font-weight:600}
+.acts a.btn::after{content:"Inicio"}
+#gps::after{content:"Ubicación"}#rutas::after{content:"Rutas"}#nueva::after{content:"Nueva"}#sync::after{content:"Actualizar"}#informe::after{content:"Reporte"}#instalar::after{content:"Instalar"}#quien::after{content:"Nombre"}#qnom{display:none}
+#gps.on{background:#2563eb;color:#fff}
+.hero{flex-wrap:nowrap!important;justify-content:center;align-items:center;column-gap:.5rem!important;padding-left:.6rem!important;padding-right:.6rem!important;white-space:nowrap}
+.hero span{font-size:clamp(.65rem,3vw,.85rem)!important}
+.hero b{font-size:clamp(1.1rem,6vw,1.6rem)!important}
+.hero strong{font-size:clamp(.85rem,4.4vw,1.15rem)!important}
+.header .acts{width:calc(100% + 2rem)!important;margin:0 -1rem;flex:0 0 calc(100% + 2rem);box-sizing:border-box;border-radius:0!important;align-self:stretch}
+#sub{font-size:0!important}#sub::after{content:"BIM - ING. ANDY BREÑA";font-size:.92rem}
+#ley{margin-top:0!important}#kpis{margin-bottom:.9rem!important}#ley em{width:.9rem!important;height:.9rem!important}#ley em[style*="#ffffff"]{border-color:#475569!important}
+#ley em[style*="#eaecef"]{background:#9ca3af!important}
+#ley em[style*="#fdf8d8"]{background:#facc15!important}
+#ley em[style*="#f0faf1"]{background:#22c55e!important}
+#ley em[style*="#e3f4fd"]{background:#38bdf8!important}
+#ley em[style*="#f1e6dc"]{background:#a0673c!important}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
