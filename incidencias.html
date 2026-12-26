@@ -97,6 +97,7 @@ th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--bd);font
 th{background:#edf2f7;color:#334155;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;position:sticky;top:0;user-select:none}
 th:hover{background:#e2e8f0}
 tbody tr:hover{background:#f1f6fb}
+tbody tr[data-i]{cursor:pointer}tbody tr.hl,tbody tr.hl:hover{background:#dbe8fb}
 td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .badge{display:inline-block;padding:.15rem .65rem;border-radius:999px;font-size:.74rem;font-weight:700}
 .badge.ok{background:var(--okbg);color:var(--ok)}.badge.pen{background:var(--penbg);color:var(--pen)}
@@ -434,7 +435,8 @@ const YYG = {
   losas:{ids:["B10","B11","B12","B13"], lab:"B10–B13", name:"Losas deportivas"}};
 const yyGrp = mod => /cerco/i.test(mod) ? YYG.cerco : /picadero/i.test(mod) ? YYG.pic : YYG.losas;
 const pad = id => id.replace(/^(B|EX)(\d)(?!\d)/, "$10$2");
-const selIds = () => { if(!F.bl) return []; const c = nrm(F.bl), g = Object.values(YYG).find(x => x.lab===F.bl || x.ids.includes(c)); return g ? g.ids : [c]; };
+let HL = null, HLR = null;   // bloque resaltado al tocar una fila
+const selIds = () => { if(HL) return HL; if(!F.bl) return []; const c = nrm(F.bl), g = Object.values(YYG).find(x => x.lab===F.bl || x.ids.includes(c)); return g ? g.ids : [c]; };
 const MAPIDS = new Set([...MAPA.b.map(b => b.id), "EX16"]);   // EX16 = veredas y alamedas (capa MAPA.sw)
 const lab = id => id.replace(/(\d)([AB])$/, (_,d,l) => d + l.toLowerCase());
 function mapaData(lista){
@@ -476,10 +478,10 @@ function mapaHtml(){
   const grp = MAPA.b.map(b => {
     const o = m[b.id], on = sel.includes(b.id);
     const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>` + (b.perim ? `<path class="hit" d="${b.d}"/>` : "");
-    return `<g class="bk ${cls(b.id)}${on?" on":""}${b.perim?" perim":""}" ${o ? `data-k="bl" data-v="${esc([...o.codes][0])}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`;
+    return `<g data-id="${esc(b.id)}" class="bk ${cls(b.id)}${on?" on":""}${b.perim?" perim":""}" ${o ? `data-k="bl" data-v="${esc([...o.codes][0])}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`;
   }).join("");
   const so = m.EX16, son = sel.includes("EX16");
-  const vere = `<g class="bk sw ${cls("EX16")}${son?" on":""}" ${so ? `data-k="bl" data-v="${esc([...so.codes][0])}"` : ""} data-tip="${esc(`<b>EX16 · Veredas y alamedas</b><br>${so ? `${num(so.n)} modelo${so.n===1?"":"s"}<br><b style="color:${so.inc?"#fca5a5":"#86efac"}">${num(so.inc)} incidencias</b>` : "sin modelos con los filtros actuales"}`)}"><path d="${MAPA.sw}"/></g>`;
+  const vere = `<g data-id="EX16" class="bk sw ${cls("EX16")}${son?" on":""}" ${so ? `data-k="bl" data-v="${esc([...so.codes][0])}"` : ""} data-tip="${esc(`<b>EX16 · Veredas y alamedas</b><br>${so ? `${num(so.n)} modelo${so.n===1?"":"s"}<br><b style="color:${so.inc?"#fca5a5":"#86efac"}">${num(so.inc)} incidencias</b>` : "sin modelos con los filtros actuales"}`)}"><path d="${MAPA.sw}"/></g>`;
   const labels = MAPA.b.map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
   const sinK = Object.entries(sin);
@@ -707,13 +709,29 @@ function table(){
   $("count").textContent = `${cur.length} de ${rows.length} modelos`;
   if(!cur.length){ $("tbody").innerHTML = '<tr><td colspan="7" class="empty">Sin resultados con esos filtros.</td></tr>'; return; }
   const mx = Math.max(1, ...cur.map(r => r.inc));
-  $("tbody").innerHTML = cur.map(r => `<tr>
+  HL = HLR = null; setTimeout(pintaHL);
+  $("tbody").innerHTML = cur.map((r,i) => `<tr data-i="${i}">
     <td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td>
     <td class="mod" title="${esc(r.mod)}"><span class="largo">${esc(r.mod)}</span><span class="corto">${esc(r.mod.replace(/\.txt$/i,"").split("-").pop())}</span></td>
     <td><div class="inc${r.inc?"":" zero"}"><b>${num(r.inc)}</b><span class="t"><i style="width:${r.inc/mx*100}%"></i></span></div></td>
     <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td>
     <td>${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</a>` : '<span style="color:#cbd5e1" title="Sin enlace en URL_ARCHIVOS.txt">—</span>'}</td></tr>`).join("");
 }
+function pintaHL(){
+  const ids = selIds(), s3 = $("m3");
+  if(s3){ s3.classList.toggle("has-sel", !!ids.length); m3Refresh(); return; }
+  const s = document.querySelector("#viz .mapw>svg"); if(!s) return;
+  s.classList.toggle("has-sel", !!ids.length);
+  s.querySelectorAll("g[data-id]").forEach(g => g.classList.toggle("on", ids.includes(g.dataset.id)));
+}
+$("tbody").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-i]"); if(!tr || e.target.closest("a,button")) return;
+  const r = cur[+tr.dataset.i];
+  if(HLR === r){ HL = HLR = null; } else { HLR = r; HL = r.ids; }
+  $("tbody").querySelectorAll("tr.hl").forEach(x => x.classList.remove("hl"));
+  if(HLR) tr.classList.add("hl");
+  pintaHL();
+});
 $("xls").onclick = () => {
   const d = cur.map(r => ({UNIDAD_TRABAJO:r.ut, BLOQUE:r.bl, ESP:r.esp, MODELO:r.mod, INCIDENCIAS:r.inc, ESTADO_REV:r.est, DOCUMENTO:r.url}));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d), "Incidencias");
