@@ -210,7 +210,6 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .mini.obs .ver{background:#fee2e2;color:#991b1b}
 </style>
 <style>
-@media(max-width:900px){
 .header .acts{width:100%;display:flex;flex-wrap:nowrap;gap:2px;padding:.3rem;background:#14335f;border-radius:10px}
 .header .acts .btn{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:.45rem 0;background:none;color:#cbd5e1;border-radius:8px;font-size:0}
 .header .acts .btn[hidden]{display:none}
@@ -219,6 +218,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .header .acts a.btn::after{content:"Inicio"}.header .acts a#apk::after{content:"App"}
 #gps::after{content:"Ubicación"}#rutas::after{content:"Rutas"}#nueva::after{content:"Nueva"}#sync::after{content:"Actualizar"}#informe::after{content:"Reporte"}#instalar::after{content:"Instalar"}#quien::after{content:"Nombre"}#qnom{display:none}#salir::after{content:"Salir"}
 #gps.on{background:#2563eb;color:#fff}
+@media(min-width:901px){.header .acts{flex:0 0 100%;box-sizing:border-box;padding:.45rem;gap:4px}.header .acts .btn i{font-size:1.2rem}.header .acts .btn::after{font-size:.78rem}.header .acts .btn{padding:.6rem 0;cursor:pointer}.header .acts .btn:hover{background:#24497d;color:#fff}}
+@media(max-width:900px){
 .hero{flex-wrap:nowrap!important;justify-content:center;align-items:center;column-gap:.5rem!important;padding-left:.6rem!important;padding-right:.6rem!important;white-space:nowrap}
 .hero span{font-size:clamp(.65rem,3vw,.85rem)!important}
 .hero b{font-size:clamp(1.1rem,6vw,1.6rem)!important}
