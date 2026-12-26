@@ -744,7 +744,7 @@
     function mostrarContenido() {
       // Si llegó desde otra página, volver a ella
       const ir = new URLSearchParams(location.search).get("ir") || "";
-      if (/^\/(npi|incidencias|buscador_interactivo)(\.html)?(\?app=1)?$/.test(ir)) { location.replace(ir); return; }
+      if (/^\/(npi|incidencias|buscador_interactivo)(\.html)?(\?[A-Za-z0-9_=&%+.\-]*)?$/.test(ir)) { location.replace(ir); return; }
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("main-content").style.display = "block";
     }

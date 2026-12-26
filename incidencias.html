@@ -169,7 +169,8 @@ body{overflow-x:clip}
 .vctl .seg{flex-wrap:wrap;max-width:100%}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)!important}}
 /* ===== MEJORAS PC ===== */
-.corto,.chips,.agr,.plegar,.mz,.cnt,tfoot{display:none}
+.corto,.chips,.agr,.plegar,.mz,.cnt,tfoot,#enlace,#arriba,#ficha,.kpi.fecha{display:none}
+@media(min-width:1100px){.side #enlace{display:block}#arriba{display:block}.kpi.fecha{display:flex}}
 @media(min-width:1100px){
 body{padding:0 16px 16px}
 .wrap{max-width:none}
@@ -214,6 +215,18 @@ tr.grp td{background:#f1f5fb;font-weight:700;color:#1a4175}
 .m3w{height:calc(100vh - 290px)}
 .mz{display:inline-flex;gap:4px;margin-left:auto}
 .mz button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.3rem .6rem;cursor:pointer;font-size:.8rem}
+/* la tabla ocupa solo lo que necesita; el resto es para el plano */
+main{grid-template-columns:minmax(0,1fr) fit-content(62%)}
+.chips,main>.rh{width:0;min-width:100%}
+.corto{white-space:nowrap;overflow-wrap:normal}
+#kpis{grid-template-columns:repeat(6,1fr)}
+#enlace{display:block;width:100%;margin-top:.8rem;justify-content:center}
+#arriba{position:fixed;right:22px;bottom:52px;z-index:70;background:#1a5293;color:#fff;border:0;border-radius:99px;padding:.55rem .9rem;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#arriba[hidden]{display:none}
+#ficha{display:block;position:fixed;right:0;top:58px;bottom:0;width:390px;z-index:80;background:#fff;box-shadow:-8px 0 30px rgba(15,23,42,.25);padding:16px;overflow:auto;font-size:.82rem}
+#ficha[hidden]{display:none}
+#ficha h3{color:#1a4175;margin-bottom:4px}#ficha .x{float:right;border:0;background:#e2e8f0;border-radius:6px;padding:.25rem .6rem;cursor:pointer}
+#ficha .it{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e2e8f0;padding:7px 0}#ficha .it div{flex:1;min-width:0;overflow-wrap:anywhere}
 }
 </style>
 </head>
@@ -307,7 +320,7 @@ function parse(buf){
   if(!rows.length) throw new Error("El archivo no tiene datos en las columnas A a F.");
   $("msg").style.display = "none";
   F = vacio(); $("q").value = ""; $("soloInc").checked = false;
-  build(); update();
+  build(); if(window.restaurar) restaurar(); update();
 }
 // ===== ENLACES A DOCUMENTOS =====
 const key = n => String(n).trim().toLowerCase();
@@ -877,7 +890,46 @@ $("pdfBtn").onclick = exportarPDF;
   ag.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if(b){ agrupar = b.dataset.g; update(); } });
   chips_.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(!b) return; e.stopPropagation(); const [k,v] = b.dataset.x.split("|");
     if(k==="q") $("q").value = ""; else if(k==="inc") $("soloInc").checked = false; else if(Array.isArray(F[k])) F[k] = F[k].filter(x => x!==v); else F[k] = ""; update(); });
+  // 26 · fecha en que se subió el Excel a GitHub
+  let fechaDatos = "";
+  fetch("https://api.github.com/repos/AndyBrena/Documents_BIM/commits?per_page=1&path=" + ARCHIVO)
+    .then(r => r.ok ? r.json() : []).then(j => { if(!j[0]) return; fechaDatos = new Date(j[0].commit.committer.date).toLocaleDateString("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"2-digit",year:"numeric"}); if(rows.length) update(); }).catch(() => {});
+  // 13 y 14 · guardar en este equipo y compartir por enlace
+  const estado = () => { const p = new URLSearchParams(); if($("q").value) p.set("q",$("q").value); ["est","doc","bl"].forEach(k => F[k] && p.set(k,F[k]));
+    ["ut","esp"].forEach(k => F[k].length && p.set(k,F[k].join(","))); if($("soloInc").checked) p.set("inc","1"); if(agrupar) p.set("g",agrupar); return p.toString(); };
+  let primera = true;
+  window.restaurar = () => {
+    let t = ""; if(primera && location.search.length>1) t = location.search.slice(1); else { try{ t = localStorage.getItem("inc_filtros") || ""; }catch(e){} }
+    primera = false;
+    const p = new URLSearchParams(t); $("q").value = p.get("q") || ""; ["est","doc","bl"].forEach(k => F[k] = p.get(k) || "");
+    ["ut","esp"].forEach(k => F[k] = (p.get(k)||"").split(",").filter(v => rows.some(r => r[k]===v)));
+    $("soloInc").checked = p.get("inc")==="1"; agrupar = ["ut","bl"].includes(p.get("g")) ? p.get("g") : "";
+  };
+  const en = document.createElement("button"); en.id = "enlace"; en.className = "btn"; en.innerHTML = '<i class="fa-solid fa-link"></i> Copiar enlace'; side.append(en);
+  en.onclick = async () => { const q = estado(), u = location.origin + location.pathname + (q ? "?" + q : "");
+    try{ await navigator.clipboard.writeText(u); en.textContent = "✓ Enlace copiado"; }catch(e){ prompt("Copie el enlace:", u); }
+    setTimeout(() => en.innerHTML = '<i class="fa-solid fa-link"></i> Copiar enlace', 2000); };
+  // 20 · volver arriba
+  const up = document.createElement("button"); up.id = "arriba"; up.textContent = "↑ Arriba"; up.hidden = true; document.body.append(up);
+  const tw = main.querySelector(".tw"), verUp = () => up.hidden = !(tw.scrollTop > 200 || scrollY > 300);
+  tw.addEventListener("scroll", verUp); addEventListener("scroll", verUp);
+  up.onclick = () => { tw.scrollTo({top:0,behavior:"smooth"}); scrollTo({top:0,behavior:"smooth"}); };
+  // 23 · ficha del bloque
+  const fi = document.createElement("aside"); fi.id = "ficha"; fi.hidden = true; document.body.append(fi);
+  const ficha = () => {
+    if(!F.bl || !cur.length){ fi.hidden = true; return; }
+    const id = nrm(F.bl), b = MAPA.b.find(x => x.id===id), l = [...cur].sort((a,b) => b.inc-a.inc);
+    fi.innerHTML = `<button class="x">Cerrar ✕</button><h3>${esc(b ? lab(b.id)+" · "+b.n : F.bl)}</h3><p>${l.length} modelos · <b>${num(l.reduce((s,r) => s+r.inc,0))}</b> incidencias</p>` +
+      l.map(r => `<div class="it"><div title="${esc(r.mod)}"><b>${esc(r.esp)}</b> · ${esc(r.mod.replace(/\.txt$/i,"").split("-").pop())}<br><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></div><b>${num(r.inc)}</b>${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener">Abrir</a>` : ""}</div>`).join("");
+    fi.hidden = false;
+  };
+  fi.addEventListener("click", e => { if(e.target.closest(".x")) fi.hidden = true; });
+  document.addEventListener("keydown", e => { if(e.key==="Escape") fi.hidden = true; });
+  document.addEventListener("click", e => { if(ancho.matches && !e.defaultPrevented && e.target.closest('#viz [data-k="bl"]')) setTimeout(ficha); }, true);
   window.extraPC = () => {
+    try{ localStorage.setItem("inc_filtros", estado()); }catch(e){}
+    if(!F.bl) fi.hidden = true; else if(!fi.hidden) ficha();
+    if(fechaDatos) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${fechaDatos}</b><span>datos del Excel</span></div>`);
     const act = [];
     if($("q").value) act.push(["q","","Buscar: "+$("q").value]);
     ["est","doc","bl"].forEach(k => F[k] && act.push([k,F[k],F[k]]));
