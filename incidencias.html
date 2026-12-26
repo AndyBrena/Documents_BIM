@@ -155,6 +155,19 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
 .ms table{min-width:0}.ms th{cursor:default}
 @media(max-width:900px){.mg{grid-template-columns:1fr}}
 @media(max-width:900px){body{padding:1rem}.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
+/* franja de botones, igual que NPI */
+body{overflow-x:clip}
+.header .acts{display:flex;gap:4px;flex:0 0 100vw;width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:.45rem;background:#14335f}
+.header .acts .btn{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:.6rem 0;background:none;color:#cbd5e1;border-radius:8px;font-size:0}
+.header .acts .btn:hover{background:#24497d;color:#fff}
+.header .acts .btn i{font-size:1.2rem}
+.header .acts .btn::after{font-size:.78rem;font-weight:600}
+#resBtn::after{content:"Resumen"}#inicio::after{content:"Inicio"}#manual::after{content:"Excel"}#salir::after{content:"Salir"}
+@media(max-width:900px){.header .acts{padding:.3rem;gap:2px}.header .acts .btn{padding:.45rem 0}.header .acts .btn i{font-size:1.05rem}.header .acts .btn::after{font-size:.62rem}
+.brand h1{font-size:1.25rem}.brand img{height:36px;padding-right:.8rem}}
+.layout>*{min-width:0}
+.vctl .seg{flex-wrap:wrap;max-width:100%}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head>
 <body>
@@ -162,14 +175,14 @@ td.mod{word-break:break-all;font-size:.8rem;color:#475569}
   <header class="header">
     <div class="brand">
       <img src="cesel_logotipo.webp" alt="CESEL">
-      <div><h1>Incidencias de Modelos</h1><p>EOPNP - SUPERVISIÓN - HECHO POR ING. ANDY BREÑA</p></div>
+      <div><h1>Incidencias de Modelos</h1><p>BIM - ING. ANDY BREÑA</p></div>
     </div>
-    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-      <button class="btn pri" id="resBtn"><i class="fa-solid fa-file-pdf"></i> Resumen ejecutivo</button>
-      <a class="btn" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
+    <div class="acts">
+      <button class="btn" id="resBtn"><i class="fa-solid fa-file-pdf"></i> Resumen ejecutivo</button>
+      <a class="btn" id="inicio" href="index.html"><i class="fa-solid fa-house"></i> Panel principal</a>
       <button class="btn" id="manual"><i class="fa-solid fa-file-excel"></i> Cargar otro Excel</button>
       <input type="file" id="file" accept=".xlsx,.xls" hidden>
-      <button class="btn" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html?ir='+encodeURIComponent(location.pathname+location.search)"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+      <button class="btn" id="salir" onclick="localStorage.removeItem('eopnp_logged');location.href='index.html?ir='+encodeURIComponent(location.pathname+location.search)"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
     </div>
   </header>
 
