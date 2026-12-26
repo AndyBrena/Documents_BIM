@@ -168,6 +168,53 @@ body{overflow-x:clip}
 .layout>*{min-width:0}
 .vctl .seg{flex-wrap:wrap;max-width:100%}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)!important}}
+/* ===== MEJORAS PC ===== */
+.corto,.chips,.agr,.plegar,.mz,.cnt,tfoot{display:none}
+@media(min-width:1100px){
+body{padding:0 16px 16px}
+.wrap{max-width:none}
+.header{position:sticky;top:0;z-index:60;flex-wrap:nowrap;background:#14335f;margin:0 -16px 10px;padding:8px 16px}
+.header .brand h1{color:#fff;font-size:1.25rem}.header .brand p{color:#cbd5e1;font-size:.82rem}
+.header .brand img{background:#fff;border:0;border-radius:6px;padding:4px 8px;height:42px}
+.header .acts{flex:0 0 auto;width:auto;margin:0;padding:0;background:none}
+.header .acts .btn{flex:0 0 auto;flex-direction:row;gap:7px;padding:.55rem .85rem;font-size:.85rem}
+.header .acts .btn{font-size:0}.header .acts .btn::after{font-size:.85rem}
+#kpis{grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 10px}
+#kpis .kpi{padding:.35rem .9rem;display:flex;align-items:baseline;gap:8px}#kpis .kpi b{font-size:1.35rem}
+.layout{grid-template-columns:225px minmax(0,1fr);gap:10px}
+.layout.plegado{grid-template-columns:46px minmax(0,1fr)}
+.layout.plegado .side>*:not(.plegar){display:none}
+.layout.plegado .side{padding:.5rem}
+.side{top:66px;height:calc(100vh - 128px);max-height:none}
+.plegar{display:block;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;padding:.2rem .5rem;margin:0 0 .5rem auto;font-size:.8rem}
+#clear{margin:0 0 .6rem!important}
+.cnt{display:inline;opacity:.6;margin-left:5px;font-size:.72rem}
+main{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:10px;height:calc(100vh - 128px)}
+main>.card{grid-column:1;grid-row:1/4;overflow:auto}
+main>.rh{grid-column:2;grid-row:1;margin:0 0 6px}
+.chips{display:flex;grid-column:2;grid-row:2;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.chips:empty{margin:0}
+main>.tw{grid-column:2;grid-row:3;overflow:auto;min-height:0}
+main>.tw table{min-width:0}
+main>.tw th,main>.tw td{padding:.35rem .3rem;font-size:.76rem}
+main>.tw th i{display:none}main>.tw th .fa-sort-up,main>.tw th .fa-sort-down{display:inline-block}
+.vctl{gap:.4rem;margin-bottom:.5rem}.vctl .seg button{padding:.3rem .45rem;font-size:.74rem}
+.corto{word-break:normal;overflow-wrap:anywhere}.mbar{margin-bottom:.3rem}#vnote{display:none}
+.dl{padding:.25rem .45rem}td.mod{word-break:normal}
+main>.tw th{z-index:2}
+#xls{display:none}
+.agr{display:inline-flex}
+.largo{display:none}.corto{display:inline}
+.inc{min-width:0;gap:4px}.inc b{min-width:34px}.inc .t{display:none}
+.badge{padding:.1rem .4rem;font-size:.68rem}.tag{padding:.1rem .3rem}
+@media(min-width:1600px){.inc .t{display:block;width:60px;flex:none}main>.tw th,main>.tw td{padding:.45rem .6rem;font-size:.82rem}}
+tfoot{display:table-footer-group}tfoot td{position:sticky;bottom:0;background:#e6efff;font-weight:700}
+tr.grp td{background:#f1f5fb;font-weight:700;color:#1a4175}
+.mapw:not(.m3w)>svg{max-height:calc(100vh - 300px);cursor:grab;touch-action:none}
+.m3w{height:calc(100vh - 290px)}
+.mz{display:inline-flex;gap:4px;margin-left:auto}
+.mz button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.3rem .6rem;cursor:pointer;font-size:.8rem}
+}
 </style>
 </head>
 <body>
@@ -243,7 +290,9 @@ const COLS = [["UNIDAD_TRABAJO","UT"],["BLOQUE","Bloque"],["ESP","Esp."],["MODEL
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const num = n => Number(n).toLocaleString("es-PE");
-let rows = [], F = {est:"", ut:"", esp:"", bl:"", doc:""}, URLS = {}, sort = {k:4, dir:-1}, cur = [];
+const vacio = () => ({est:"", ut:[], esp:[], bl:"", doc:""});
+const sel_ = (k,v) => Array.isArray(F[k]) ? F[k].includes(v) : F[k] === v;
+let rows = [], F = vacio(), URLS = {}, sort = {k:4, dir:-1}, cur = [];
 
 // ===== CARGA =====
 function parse(buf){
@@ -257,7 +306,7 @@ function parse(buf){
   applyUrls();
   if(!rows.length) throw new Error("El archivo no tiene datos en las columnas A a F.");
   $("msg").style.display = "none";
-  F = {est:"", ut:"", esp:"", bl:"", doc:""}; $("q").value = ""; $("soloInc").checked = false;
+  F = vacio(); $("q").value = ""; $("soloInc").checked = false;
   build(); update();
 }
 // ===== ENLACES A DOCUMENTOS =====
@@ -280,10 +329,10 @@ async function cargarRemoto(){
     parse(await r.arrayBuffer());
   }catch(e){
     const m = $("msg"); m.style.display = "block";
-    m.innerHTML = `<b>No pude cargar “${ARCHIVO}” automáticamente.</b> Verifica que esté en la misma carpeta del HTML en GitHub (y que estés usando GitHub Pages, no abriendo el archivo desde tu disco). Mientras tanto, usa <b>“Cargar otro Excel”</b>.`;
+    m.innerHTML = `<b>No pude cargar “${ARCHIVO}” automáticamente.</b> Verifica que esté en la misma carpeta del HTML en GitHub (y que estés usando GitHub Pages, no abriendo el archivo desde tu disco). Mientras tanto, vuelve a intentar en unos minutos.`;
   }
 }
-$("manual").onclick = () => $("file").click();
+$("manual").onclick = () => $("xls").click();
 $("file").onchange = e => { const f = e.target.files[0]; if(!f) return;
   const r = new FileReader(); r.onload = ev => { try{ parse(new Uint8Array(ev.target.result)) }catch(err){ alert(err.message) } }; r.readAsArrayBuffer(f); e.target.value = ""; };
 
@@ -298,7 +347,7 @@ function build(){
     $("fBl").innerHTML = '<option value="">Todos</option>' + [...ops].sort((a,b) => a[0].localeCompare(b[0])).map(([v,l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); }
   $("thead").innerHTML = COLS.map((c,i) => `<th data-s="${i}">${c[1]} <i class="fa-solid fa-sort" style="opacity:.4"></i></th>`).join("");
 }
-const toggle = (k,v) => { F[k] = F[k] === v ? "" : v; update(); };
+const toggle = (k,v) => { F[k] = Array.isArray(F[k]) ? (F[k].includes(v) ? F[k].filter(x => x!==v) : [...F[k], v]) : (F[k] === v ? "" : v); update(); };
 document.addEventListener("click", e => {
   const o = e.target.closest("[data-k]"); if(o) return toggle(o.dataset.k, o.dataset.v);
   const h = e.target.closest("th[data-s]");
@@ -306,25 +355,25 @@ document.addEventListener("click", e => {
 });
 $("fBl").onchange = e => { F.bl = e.target.value; update(); };
 $("q").oninput = update; $("soloInc").onchange = update;
-$("clear").onclick = () => { F = {est:"",ut:"",esp:"",bl:"",doc:""}; $("q").value = ""; $("soloInc").checked = false; update(); };
+$("clear").onclick = () => { F = vacio(); $("q").value = ""; $("soloInc").checked = false; update(); };
 
 // ===== RENDER =====
 function filtered(skip){
   const sk = Array.isArray(skip) ? skip : [skip];
   const q = $("q").value.trim().toLowerCase();
   return rows.filter(r =>
-    (sk.includes("ut") || !F.ut || r.ut===F.ut) && (sk.includes("esp") || !F.esp || r.esp===F.esp) &&
-    (!F.est || r.est===F.est) && (!F.doc || (F.doc==="Con enlace") === !!r.url) && (sk.includes("bl") || !F.bl || r.bl===F.bl || r.ids.includes(nrm(F.bl))) &&
+    (sk.includes("ut") || !F.ut.length || F.ut.includes(r.ut)) && (sk.includes("esp") || !F.esp.length || F.esp.includes(r.esp)) &&
+    (sk.includes("est") || !F.est || r.est===F.est) && (sk.includes("doc") || !F.doc || (F.doc==="Con enlace") === !!r.url) && (sk.includes("bl") || !F.bl || r.bl===F.bl || r.ids.includes(nrm(F.bl))) &&
     (!$("soloInc").checked || r.inc>0) && (!q || (r.mod+" "+r.bl+" "+r.esp+" "+r.ut).toLowerCase().includes(q)));
 }
 function update(){
   cur = filtered();
   const keys = ["ut","bl","esp","mod","inc","est","url"], k = keys[sort.k];
   cur.sort((a,b) => (typeof a[k]==="number" ? a[k]-b[k] : String(a[k]).localeCompare(String(b[k]),"es",{numeric:true})) * sort.dir);
-  document.querySelectorAll(".opt[data-k]").forEach(b => b.classList.toggle("on", F[b.dataset.k] === b.dataset.v));
+  document.querySelectorAll(".opt[data-k]").forEach(b => b.classList.toggle("on", sel_(b.dataset.k, b.dataset.v)));
   $("fBl").value = F.bl;
   document.querySelectorAll("th[data-s] i").forEach((i,n) => i.className = "fa-solid " + (n===sort.k ? (sort.dir>0?"fa-sort-up":"fa-sort-down") : "fa-sort"));
-  kpis(); bars(); table();
+  kpis(); bars(); table(); if(window.extraPC) extraPC();
 }
 let prevK=[];
 function kpis(){
@@ -573,22 +622,22 @@ function bars(){
   let h = "";
   if(V.tab==="bar"){
     const mx = Math.max(1,...g.map(x => x[1]));
-    h = '<div class="vb">' + g.map(([n,v]) => `<div class="bar${F[V.by]===n?" on":""}" data-k="${V.by}" data-v="${esc(n)}" data-tip="<b>${esc(n)}</b><br>${num(v)} ${unit()} · ${(v/tot*100).toFixed(1)}%"><span>${esc(n)}</span><span class="t"><i data-w="${v/mx*100}"></i></span><span>${num(v)}</span><em>${(v/tot*100).toFixed(0)}%</em></div>`).join("") + "</div>";
+    h = '<div class="vb">' + g.map(([n,v]) => `<div class="bar${sel_(V.by,n)?" on":""}" data-k="${V.by}" data-v="${esc(n)}" data-tip="<b>${esc(n)}</b><br>${num(v)} ${unit()} · ${(v/tot*100).toFixed(1)}%"><span>${esc(n)}</span><span class="t"><i data-w="${v/mx*100}"></i></span><span>${num(v)}</span><em>${(v/tot*100).toFixed(0)}%</em></div>`).join("") + "</div>";
   }
   if(V.tab==="donut"){
     let d = g.slice(0,8); const rest = g.slice(8).reduce((s,x) => s+x[1],0); if(rest) d.push(["Otros",rest]);
     const R = 70, C = 2*Math.PI*R; let off = 0;
-    const arcs = d.map(([n,v],i) => { const len = v/tot*C, on = F[V.by]===n;
+    const arcs = d.map(([n,v],i) => { const len = v/tot*C, on = sel_(V.by,n);
       const a = `<circle class="sl${on?" on":""}" cx="100" cy="100" r="${R}" stroke="${PAL[i]}" stroke-dasharray="${Math.max(0,len-1.5)} ${C-len+1.5}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)" ${n==="Otros"?"":`data-k="${V.by}" data-v="${esc(n)}"`} data-tip="<b>${esc(n)}</b><br>${num(v)} ${unit()} · ${(v/tot*100).toFixed(1)}%"/>`; off += len; return a; }).join("");
-    h = `<div class="donut${F[V.by]?" has-on":""}"><svg viewBox="0 0 200 200">${arcs}<text class="dc" x="100" y="98" font-size="22">${num(tot)}</text><text class="dc" x="100" y="118" font-size="10" style="fill:#64748b;font-weight:400">${unit()}</text></svg>
-      <div class="lg">${d.map(([n,v],i) => `<div class="${F[V.by]===n?"on":""}" ${n==="Otros"?"":`data-k="${V.by}" data-v="${esc(n)}"`}><i style="background:${PAL[i]}"></i>${esc(n)}<span>${num(v)} · ${(v/tot*100).toFixed(0)}%</span></div>`).join("")}</div></div>`;
+    h = `<div class="donut${F[V.by].length?" has-on":""}"><svg viewBox="0 0 200 200">${arcs}<text class="dc" x="100" y="98" font-size="22">${num(tot)}</text><text class="dc" x="100" y="118" font-size="10" style="fill:#64748b;font-weight:400">${unit()}</text></svg>
+      <div class="lg">${d.map(([n,v],i) => `<div class="${sel_(V.by,n)?"on":""}" ${n==="Otros"?"":`data-k="${V.by}" data-v="${esc(n)}"`}><i style="background:${PAL[i]}"></i>${esc(n)}<span>${num(v)} · ${(v/tot*100).toFixed(0)}%</span></div>`).join("")}</div></div>`;
   }
   if(V.tab==="heat"){
     const base = filtered(["ut","esp"]), uts = [...new Set(base.map(r => r.ut))].sort(), esps = [...new Set(base.map(r => r.esp))].sort();
     const m = {}; base.forEach(r => { const k = r.ut+"|"+r.esp; m[k] = (m[k]||0) + (V.met==="inc" ? r.inc : 1); });
     const mx = Math.max(1,...Object.values(m));
     h = '<div class="tw" style="border:none"><table class="heat"><tr><th></th>'+esps.map(e => `<th>${esc(e)}</th>`).join("")+"</tr>"+
-      uts.map(u => `<tr><th>${esc(u)}</th>`+esps.map(e => { const v = m[u+"|"+e]||0, a = v ? .12+.88*Math.sqrt(v/mx) : 0, on = F.ut===u && F.esp===e;
+      uts.map(u => `<tr><th>${esc(u)}</th>`+esps.map(e => { const v = m[u+"|"+e]||0, a = v ? .12+.88*Math.sqrt(v/mx) : 0, on = sel_("ut",u) && sel_("esp",e);
         return v ? `<td class="c${on?" on":""}" data-heat="${esc(u)}|${esc(e)}" style="background:rgba(26,82,147,${a.toFixed(2)});color:${a>.5?"#fff":"#1a4175"}" data-tip="<b>${esc(u)} · ${esc(e)}</b><br>${num(v)} ${unit()}">${num(v)}</td>` : '<td class="c z">–</td>'; }).join("")+"</tr>").join("")+"</table></div>";
   }
   if(V.tab==="plano") h = mapaHtml();
@@ -598,13 +647,14 @@ function bars(){
     h = t.length ? '<div class="top">'+t.map((r,i) => `<div class="ti${$("q").value===r.mod?" on":""}" data-top="${esc(r.mod)}" data-tip="<b>${esc(r.ut)} · ${esc(r.bl)} · ${esc(r.esp)}</b><br>${esc(r.est)}"><span class="n">${i+1}</span><div><div class="m">${esc(r.mod)}</div><div class="t"><i data-w="${r.inc/mx*100}"></i></div></div><b>${num(r.inc)}${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Abrir documento" style="color:var(--pri)"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`:""}</b></div>`).join("")+"</div>" : '<div class="empty">No hay modelos con incidencias en esta selección 🎉</div>';
   }
   $("viz").innerHTML = h;
+  if(window.zoomPlano) zoomPlano();
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("[data-w]").forEach(el => el.style.width = el.dataset.w + "%")));
 }
 // controles, celdas y tooltip
 document.addEventListener("click", e => {
   const v = e.target.closest("[data-viz]"); if(v){ V[v.dataset.viz] = v.dataset.val; return bars(); }
   const hc = e.target.closest("[data-heat]");
-  if(hc){ const [u,es] = hc.dataset.heat.split("|"); if(F.ut===u && F.esp===es){ F.ut = ""; F.esp = ""; } else { F.ut = u; F.esp = es; } return update(); }
+  if(hc){ const [u,es] = hc.dataset.heat.split("|"); if(F.ut.join()===u && F.esp.join()===es){ F.ut = []; F.esp = []; } else { F.ut = [u]; F.esp = [es]; } return update(); }
   if(e.target.closest("a")) return;
   const tp = e.target.closest("[data-top]");
   if(tp){ $("q").value = $("q").value===tp.dataset.top ? "" : tp.dataset.top; update(); if($("q").value) $("tbody").scrollIntoView({behavior:"smooth",block:"center"}); }
@@ -622,7 +672,7 @@ function table(){
   const mx = Math.max(1, ...cur.map(r => r.inc));
   $("tbody").innerHTML = cur.map(r => `<tr>
     <td><span class="tag">${esc(r.ut)}</span></td><td>${esc(r.bl)}</td><td>${esc(r.esp)}</td>
-    <td class="mod">${esc(r.mod)}</td>
+    <td class="mod" title="${esc(r.mod)}"><span class="largo">${esc(r.mod)}</span><span class="corto">${esc(r.mod.replace(/\.txt$/i,"").split("-").pop())}</span></td>
     <td><div class="inc${r.inc?"":" zero"}"><b>${num(r.inc)}</b><span class="t"><i style="width:${r.inc/mx*100}%"></i></span></div></td>
     <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td>
     <td>${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</a>` : '<span style="color:#cbd5e1" title="Sin enlace en URL_ARCHIVOS.txt">—</span>'}</td></tr>`).join("");
@@ -775,6 +825,82 @@ async function exportarPDF(){
   doc.save("Resumen_Ejecutivo_Pendientes_" + new Date().toISOString().slice(0,10) + ".pdf");
 }
 $("pdfBtn").onclick = exportarPDF;
+
+// ===== MEJORAS PC =====
+(() => {
+  const ancho = matchMedia("(min-width:1100px)");
+  const lay = document.querySelector(".layout"), side = document.querySelector(".side"), main = document.querySelector("main");
+  const kp = $("kpis"), clear = $("clear"), mKp = document.createComment("kpis"), mCl = document.createComment("clear");
+  kp.before(mKp); clear.before(mCl);
+  const pl = document.createElement("button"); pl.className = "plegar"; side.prepend(pl);
+  const chips_ = document.createElement("div"); chips_.className = "chips"; main.querySelector(".rh").after(chips_);
+  const ag = document.createElement("div"); ag.className = "seg agr"; $("count").after(ag);
+  const mz = document.createElement("span"); mz.className = "mz"; document.querySelector(".vctl").append(mz);
+  mz.innerHTML = '<button data-z="1.3" title="Acercar">＋</button><button data-z="0.77" title="Alejar">－</button><button data-z="0">Ajustar</button><button id="img"><i class="fa-solid fa-download"></i> Imagen</button>';
+  let agrupar = "", P = {z:1, x:0, y:0};
+  // 8 y 6 · indicadores arriba y "Limpiar" arriba del panel
+  function ubicar(){ if(ancho.matches){ lay.before(kp); document.querySelector(".search").before(clear); } else { mKp.after(kp); mCl.after(clear); } }
+  ancho.addEventListener("change", ubicar); ubicar();
+  // 12 · panel plegable
+  const plegar = v => { lay.classList.toggle("plegado", v); pl.textContent = v ? "»" : "« Plegar"; try{ localStorage.setItem("inc_plegado", v ? "1" : ""); }catch(e){} };
+  let ini = false; try{ ini = !!localStorage.getItem("inc_plegado"); }catch(e){} plegar(ini);
+  pl.onclick = () => plegar(!lay.classList.contains("plegado"));
+  // 24 · zoom y arrastre del plano
+  const svg = () => document.querySelector("#viz .mapw:not(.m3w)>svg");
+  window.zoomPlano = () => { const s = svg(); $("img").parentNode.querySelectorAll("[data-z]").forEach(b => b.style.display = s ? "" : "none");
+    if(!s) return; const [x,y,w,h] = MAPA.vb, cw = w/P.z, ch = h/P.z; s.setAttribute("viewBox", [x+w/2+P.x-cw/2, y+h/2+P.y-ch/2, cw, ch].join(" ")); };
+  const zoom = f => { if(!f) P = {z:1,x:0,y:0}; else P.z = Math.max(1, Math.min(8, P.z*f)); if(P.z===1){ P.x = 0; P.y = 0; } zoomPlano(); };
+  mz.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if(b) zoom(+b.dataset.z); });
+  document.addEventListener("wheel", e => { if(!ancho.matches || e.target.closest("#viz svg") !== svg() || !svg()) return; e.preventDefault(); zoom(e.deltaY<0 ? 1.15 : 1/1.15); }, {passive:false});
+  let ar = null;
+  document.addEventListener("pointerdown", e => { const s = svg(); if(ancho.matches && !e.button && s && s.contains(e.target)) ar = {x:e.clientX, y:e.clientY, m:false}; });
+  window.addEventListener("pointermove", e => { if(!ar) return; const dx = e.clientX-ar.x, dy = e.clientY-ar.y; if(!ar.m && Math.hypot(dx,dy)<5) return;
+    ar.m = true; const k = 1/svg().getScreenCTM().a; P.x -= dx*k; P.y -= dy*k; ar.x = e.clientX; ar.y = e.clientY; zoomPlano(); });
+  window.addEventListener("pointerup", () => { if(ar && ar.m){ D3.moved = true; setTimeout(() => D3.moved = false, 60); } ar = null; });
+  // 25 · descargar el plano o gráfico
+  const bajar = url => { const a = document.createElement("a"); a.href = url; a.download = "incidencias_" + V.tab + ".png"; a.click(); };
+  function svgPng(el){
+    const c = el.cloneNode(true), o = [el, ...el.querySelectorAll("*")], n = [c, ...c.querySelectorAll("*")];
+    o.forEach((x,i) => { const st = getComputedStyle(x); ["fill","stroke","stroke-width","stroke-dasharray","stroke-dashoffset","opacity","font-family","font-size","font-weight","text-anchor","dominant-baseline","paint-order","fill-rule"].forEach(p => n[i].style.setProperty(p, st.getPropertyValue(p))); });
+    const vb = el.viewBox.baseVal, W = 1600, H = Math.round(W*vb.height/vb.width);
+    c.setAttribute("width", W); c.setAttribute("height", H); c.setAttribute("xmlns","http://www.w3.org/2000/svg");
+    const im = new Image(); im.onload = () => { const k = document.createElement("canvas"); k.width = W; k.height = H; const g = k.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,W,H); g.drawImage(im,0,0,W,H); bajar(k.toDataURL()); };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  }
+  $("img").onclick = async () => {
+    if(V.tab==="plano") return bajar((await mapaImagen(mapaData().m)).url);
+    if(V.tab==="p3d") return svgPng($("m3"));
+    if(!window.html2canvas) await new Promise((ok,no) => { const t = document.createElement("script"); t.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"; t.onload = ok; t.onerror = no; document.head.append(t); });
+    bajar((await html2canvas($("viz"), {scale:2, backgroundColor:"#fff"})).toDataURL());
+  };
+  // 9, 11, 17, 18
+  ag.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if(b){ agrupar = b.dataset.g; update(); } });
+  chips_.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(!b) return; e.stopPropagation(); const [k,v] = b.dataset.x.split("|");
+    if(k==="q") $("q").value = ""; else if(k==="inc") $("soloInc").checked = false; else if(Array.isArray(F[k])) F[k] = F[k].filter(x => x!==v); else F[k] = ""; update(); });
+  window.extraPC = () => {
+    const act = [];
+    if($("q").value) act.push(["q","","Buscar: "+$("q").value]);
+    ["est","doc","bl"].forEach(k => F[k] && act.push([k,F[k],F[k]]));
+    ["ut","esp"].forEach(k => F[k].forEach(v => act.push([k,v,v])));
+    if($("soloInc").checked) act.push(["inc","","Con incidencias"]);
+    chips_.innerHTML = act.map(([k,v,t]) => `<button class="opt on" data-x="${esc(k+"|"+v)}">${esc(t)} ✕</button>`).join("");
+    const val = {est:r => r.est, ut:r => r.ut, esp:r => r.esp, doc:r => r.url ? "Con enlace" : "Sin enlace"};
+    Object.keys(val).forEach(k => { const c = {}; filtered(k).forEach(r => c[val[k](r)] = (c[val[k](r)]||0)+1);
+      document.querySelectorAll(`.opt[data-k="${k}"]`).forEach(b => b.innerHTML = `${esc(b.dataset.v)}<span class="cnt">${c[b.dataset.v]||0}</span>`); });
+    ag.innerHTML = [["","Sin agrupar"],["ut","Por UT"],["bl","Por bloque"]].map(([v,t]) => `<button data-g="${v}" class="${agrupar===v?"on":""}">${t}</button>`).join("");
+    const tb = $("tbody"), tabla = tb.parentNode, sum = a => a.reduce((s,r) => s+r.inc, 0);
+    if(agrupar && ancho.matches && cur.length){
+      const tr = [...tb.children], gr = new Map();
+      cur.forEach((r,i) => { if(!gr.has(r[agrupar])) gr.set(r[agrupar], []); gr.get(r[agrupar]).push([r,tr[i]]); });
+      [...gr].sort((a,b) => a[0].localeCompare(b[0],"es",{numeric:true})).forEach(([k,l]) => {
+        const h = document.createElement("tr"); h.className = "grp"; h.innerHTML = `<td colspan="7">${esc(k)} · ${l.length} modelos · ${num(sum(l.map(x => x[0])))} incidencias</td>`;
+        tb.append(h, ...l.map(x => x[1])); });
+    }
+    const f = tabla.tFoot || tabla.createTFoot();
+    f.innerHTML = `<tr><td colspan="4">TOTAL · ${cur.length} modelos</td><td colspan="3">${num(sum(cur))} incidencias</td></tr>`;
+  };
+  if(rows.length) update();
+})();
 
 cargarUrls();
 cargarRemoto();
