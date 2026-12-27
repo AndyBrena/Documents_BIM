@@ -336,6 +336,9 @@ let rows = [], F = vacio(), URLS = {}, sort = {k:4, dir:-1}, cur = [];
 // ===== CARGA =====
 function parse(buf){
   const wb = XLSX.read(buf, {type:"array"});
+  // fecha del último guardado del Excel (no depende de GitHub)
+  const md = wb.Props && new Date(wb.Props.ModifiedDate || NaN);
+  window.fechaXls = md && !isNaN(md) ? md.toLocaleDateString("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"2-digit",year:"numeric"}) : "";
   const ws = wb.Sheets[wb.SheetNames[0]];
   const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", range:0}).map(r => r.slice(0,6));  // columnas A a F
   rows = data.slice(1).filter(r => String(r[3]).trim()).map(r => ({
@@ -933,10 +936,6 @@ $("pdfBtn").onclick = exportarPDF;
   ag.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if(b){ agrupar = b.dataset.g; update(); } });
   chips_.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(!b) return; e.stopPropagation(); const [k,v] = b.dataset.x.split("|");
     if(k==="q") $("q").value = ""; else if(k==="inc") $("soloInc").checked = false; else if(Array.isArray(F[k])) F[k] = F[k].filter(x => x!==v); else F[k] = ""; update(); });
-  // 26 · fecha en que se subió el Excel a GitHub
-  let fechaDatos = "";
-  fetch("https://api.github.com/repos/AndyBrena/Documents_BIM/commits?per_page=1&path=" + ARCHIVO)
-    .then(r => r.ok ? r.json() : []).then(j => { if(!j[0]) return; fechaDatos = new Date(j[0].commit.committer.date).toLocaleDateString("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"2-digit",year:"numeric"}); if(rows.length) update(); }).catch(() => {});
   // 13 y 14 · guardar en este equipo y compartir por enlace
   const estado = () => { const p = new URLSearchParams(); if($("q").value) p.set("q",$("q").value); ["est","doc","bl"].forEach(k => F[k] && p.set(k,F[k]));
     ["ut","esp"].forEach(k => F[k].length && p.set(k,F[k].join(","))); if($("soloInc").checked) p.set("inc","1"); if(agrupar) p.set("g",agrupar); return p.toString(); };
@@ -972,7 +971,7 @@ $("pdfBtn").onclick = exportarPDF;
   window.extraPC = () => {
     try{ localStorage.setItem("inc_filtros", estado()); }catch(e){}
     if(!F.bl) fi.hidden = true; else if(!fi.hidden) ficha();
-    if(fechaDatos) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${fechaDatos}</b></div>`);
+    if(window.fechaXls) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${window.fechaXls}</b></div>`);
     const act = [];
     if($("q").value) act.push(["q","","Buscar: "+$("q").value]);
     ["est","doc","bl"].forEach(k => F[k] && act.push([k,F[k],F[k]]));
