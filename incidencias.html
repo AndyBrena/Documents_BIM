@@ -296,6 +296,15 @@ main>.tw th i{font-size:.6rem}.inc{gap:0}.badge{letter-spacing:0}}
 #vtxt th{position:sticky;top:0;background:#f1f5fb;text-align:left}#vtxt th,#vtxt td{padding:5px 8px;border-bottom:1px solid #e2e8f0}#vtxt p{padding:8px 14px;color:#64748b}
 #vtxt tbody td{cursor:cell;user-select:none}#vtxt td.sel{background:#bfdbfe}
 @media(max-width:600px){#vtxt{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}#vtxt .vh{flex-wrap:wrap}#vtxt .vh div{flex:1 0 100%}}
+.solo{display:none}.kpi .act{display:none}
+@media(min-width:1100px){
+#kpis .kpi:not(.fecha){cursor:pointer}#kpis .kpi:not(.fecha):hover{border-color:#1a5293;background:#eef4fc}
+.kpi .act{display:inline}
+.solo{display:inline-block;margin:0 8px 6px 0;border:1px solid #b45309;background:#fff;color:#b45309;border-radius:6px;padding:.35rem .7rem;font:600 .8rem inherit;font-family:inherit;cursor:pointer}
+.solo.on{background:#b45309;color:#fff}
+.layout.plegado .side .plegar{writing-mode:vertical-rl;transform:rotate(180deg);width:auto;margin:0 auto;padding:.8rem .35rem;font-weight:600;letter-spacing:.05em}
+#tbody tr.sin .lupa,#tbody tr.sin .dl{opacity:.35}#tbody tr.sin:hover .lupa,#tbody tr.sin:hover .dl{opacity:1}
+}
 /* UT con el mismo formato que el resto de la tabla */
 #tbody .tag{background:none!important;color:inherit!important;padding:0!important;font-weight:inherit!important;font-size:inherit!important}
 .agr{flex-wrap:wrap;max-width:100%}
@@ -765,7 +774,7 @@ function table(){
     <td class="mod" title="${esc(r.mod)}"><span class="largo">${esc(r.mod)}</span><span class="corto">${esc(r.mod.replace(/\.txt$/i,"").split("-").pop())}</span></td>
     <td><div class="inc${r.inc?"":" zero"}"><b>${num(r.inc)}</b><span class="t"><i style="width:${r.inc/mx*100}%"></i></span></div></td>
     <td><span class="badge ${r.est==="OK"?"ok":"pen"}">${esc(r.est)}</span></td>
-    <td style="white-space:nowrap">${r.url && URL_TXT && idDrive(r.url) ? `<button type="button" class="btn lupa" data-lupa="${i}" title="Ver contenido" aria-label="Ver contenido"><i class="fa-solid fa-magnifying-glass"></i></button> ` : ""}${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</a>` : '<span style="color:#cbd5e1" title="Sin enlace en URL_ARCHIVOS.txt">—</span>'}</td></tr>`).join("");
+    <td style="white-space:nowrap">${r.url && URL_TXT && idDrive(r.url) ? `<button type="button" class="btn lupa" data-lupa="${i}" title="Ver detalle" aria-label="Ver detalle"><i class="fa-solid fa-magnifying-glass"></i></button> ` : ""}${r.url ? `<a class="btn pri dl" href="${esc(r.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</a>` : '<span style="color:#cbd5e1" title="Sin enlace en URL_ARCHIVOS.txt">—</span>'}</td></tr>`).join("");
 }
 // ===== LUPA: contenido del TXT en tabla =====
 const idDrive = u => (/\/d\/([A-Za-z0-9_-]{20,})/.exec(u) || [])[1];
@@ -784,7 +793,7 @@ function verTxt(r){
     if(h < 0){ caja.textContent = t; return; }
     const cab = f[h], filas = f.slice(h+1);
     const ver = () => { const k = nrm(q.value), l = filas.filter(c => !k || nrm(c.join(" ")).includes(k));
-      caja.innerHTML = `<table><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${l.slice(0,500).map(c => `<tr>${c.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table><p>${num(l.length)} filas${l.length>500?" · se muestran 500, use el buscador":""}</p>`; };
+      caja.innerHTML = `<table><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${l.slice(0,500).map(c => `<tr>${c.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table><p>${num(l.length)} filas${l.length>500?" · se muestran 500, use el buscador":""} · Arrastre sobre las celdas y pulse Ctrl + C para copiar los ID</p>`; };
     q.oninput = ver; ver();
   };
   // selección de celdas con el mouse; Ctrl+C copia en una línea separada por comas
@@ -990,7 +999,7 @@ $("pdfBtn").onclick = exportarPDF;
   ancho.addEventListener("change", ubicar); ubicar();
   // 12 · panel plegable
   const kPl = () => ancho.matches ? "inc_plegado" : "inc_plegado_m";
-  const plegar = v => { lay.classList.toggle("plegado", v); pl.textContent = ancho.matches ? (v ? "»" : "« Plegar") : (v ? "Filtros ▾" : "Ocultar filtros ▴"); try{ localStorage.setItem(kPl(), v ? "1" : "0"); }catch(e){} };
+  const plegar = v => { lay.classList.toggle("plegado", v); pl.textContent = ancho.matches ? (v ? "Filtros" : "« Plegar") : (v ? "Filtros ▾" : "Ocultar filtros ▴"); try{ localStorage.setItem(kPl(), v ? "1" : "0"); }catch(e){} };
   const inicial = () => { let g = null; try{ g = localStorage.getItem(kPl()); }catch(e){} plegar(g === null ? !ancho.matches : g === "1"); };
   inicial(); ancho.addEventListener("change", inicial);
   pl.onclick = () => plegar(!lay.classList.contains("plegado"));
@@ -1023,6 +1032,19 @@ $("pdfBtn").onclick = exportarPDF;
     bajar((await html2canvas($("viz"), {scale:2, backgroundColor:"#fff"})).toDataURL());
   };
   // 9, 11, 17, 18
+  // Solo pendientes e indicadores clicables (PC)
+  const solo = document.createElement("button"); solo.type = "button"; solo.className = "solo"; solo.textContent = "Solo pendientes"; ag.before(solo);
+  const porEstado = v => { F.est = F.est===v ? "" : v; update(); };
+  solo.onclick = () => porEstado("PENDIENTE");
+  $("kpis").addEventListener("click", e => {
+    const k = e.target.closest(".kpi"); if(!k || !ancho.matches || k.classList.contains("fecha")) return;
+    const t = k.querySelector("span").textContent;
+    if(t==="modelos pendientes") porEstado("PENDIENTE");
+    else if(t==="modelos OK") porEstado("OK");
+    else if(t==="modelos") $("clear").click();
+    else if(t==="con documento"){ F.doc = F.doc ? "" : "Con enlace"; update(); }
+    else if(t.startsWith("incidencias")){ $("soloInc").checked = !$("soloInc").checked; update(); }
+  });
   ag.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if(b){ agrupar = b.dataset.g; update(); } });
   chips_.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(!b) return; e.stopPropagation(); const [k,v] = b.dataset.x.split("|");
     if(k==="q") $("q").value = ""; else if(k==="inc") $("soloInc").checked = false; else if(Array.isArray(F[k])) F[k] = F[k].filter(x => x!==v); else F[k] = ""; update(); });
@@ -1059,9 +1081,11 @@ $("pdfBtn").onclick = exportarPDF;
   document.addEventListener("keydown", e => { if(e.key==="Escape") fi.hidden = true; });
   document.addEventListener("click", e => { if(ancho.matches && !e.defaultPrevented && e.target.closest('#viz [data-k="bl"]')) setTimeout(ficha); }, true);
   window.extraPC = () => {
+    solo.classList.toggle("on", F.est==="PENDIENTE");
+    $("tbody").querySelectorAll("tr[data-i]").forEach(tr => tr.classList.toggle("sin", !(cur[+tr.dataset.i]||{}).inc));
     try{ localStorage.setItem("inc_filtros", estado()); }catch(e){}
     if(!F.bl) fi.hidden = true; else if(!fi.hidden) ficha();
-    if(window.fechaXls) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${window.fechaXls}</b></div>`);
+    if(window.fechaXls) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><span class="act">Actualizado</span><b style="font-size:1.05rem">${window.fechaXls}</b></div>`);
     const act = [];
     if($("q").value) act.push(["q","","Buscar: "+$("q").value]);
     ["est","doc","bl"].forEach(k => F[k] && act.push([k,F[k],F[k]]));
