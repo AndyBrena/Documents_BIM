@@ -806,7 +806,7 @@ function verAvance(){
   const fe = v => new Date(Math.round((v-25569)*864e5)).toLocaleDateString("es-PE",{timeZone:"UTC",day:"2-digit",month:"2-digit"});
   const W = 1040, H = 330, max = Math.max(...a.map(p => p.n))*1.08;
   const x = i => 56 + i*(W-90)/(a.length-1), y = v => 20 + (H-90)*(1-v/max);
-  const paso = Math.ceil(a.length/18), ver = i => (a.length-1-i) % paso === 0;
+  const paso = Math.ceil(a.length/24), ver = i => (a.length-1-i) % paso === 0;
   const k = v => v >= 1000 ? (v/1000).toFixed(1)+"k" : v;
   const rejilla = [0,.25,.5,.75,1].map(q => `<line x1="50" x2="${W-20}" y1="${y(max*q)}" y2="${y(max*q)}" stroke="#e2e8f0"/><text x="44" y="${y(max*q)+4}" text-anchor="end" fill="#94a3b8">${k(Math.round(max*q))}</text>`).join("");
   // curva suave (monótona: no inventa subidas ni bajadas entre puntos)
