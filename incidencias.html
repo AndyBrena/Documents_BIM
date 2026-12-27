@@ -168,7 +168,7 @@ body{overflow-x:clip}
 .brand h1{font-size:1.25rem}.brand img{height:36px;padding-right:.8rem}}
 .layout>*{min-width:0}
 .vctl .seg{flex-wrap:wrap;max-width:100%}
-@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:1099px){.layout{grid-template-columns:minmax(0,1fr)!important}}
 /* ===== MEJORAS PC ===== */
 .corto,.chips,.agr,.plegar,.mz,.cnt,tfoot,#enlace,#arriba,#ficha,.kpi.fecha{display:none}
 .sep{display:none}
@@ -252,6 +252,39 @@ main>.card{display:flex;flex-direction:column;min-height:0}
 #arriba{bottom:44px;right:24px;padding:.2rem .7rem;font-size:.75rem}
 #ficha{bottom:36px}
 tfoot td{bottom:-1px!important;box-shadow:0 6px 0 #e6efff}
+}
+/* ===== CELULAR / TABLET: igual que PC, en una columna ===== */
+@media(max-width:1099px){
+#contacto{padding-bottom:58px!important}
+#xls{display:none}
+#kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+#kpis .kpi{padding:.35rem .5rem}#kpis .kpi b{font-size:1.1rem}#kpis .kpi span{font-size:.68rem}
+#kpis .kpi.fecha{display:flex;flex-direction:column;justify-content:center}#kpis .kpi.fecha b{font-size:.9rem!important}
+.plegar{display:block;width:100%;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;padding:.5rem;font-weight:600;color:#1a4175}
+.layout.plegado .side>*:not(.plegar){display:none}
+.layout.plegado .side{padding:.4rem}
+.side #enlace{display:block;width:100%;margin-top:.6rem;justify-content:center}
+.layout.plegado .side #enlace{display:none}
+.cnt{display:inline;opacity:.6;margin-left:5px;font-size:.72rem}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.chips:empty{display:none}
+.agr{display:inline-flex}
+.mz{display:inline-flex;gap:4px;flex-wrap:wrap}
+.mz button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:.3rem .6rem;font-size:.78rem}
+#vnote{display:none}
+.largo{display:none}.corto{display:inline;overflow-wrap:anywhere}
+main>.tw table{min-width:0;width:100%}
+main>.tw th,main>.tw td{padding:.35rem .16rem;font-size:.68rem}
+main>.tw th i{display:none}main>.tw th .fa-sort-up,main>.tw th .fa-sort-down{display:inline-block}
+.tag{padding:.05rem .2rem}.badge{padding:.05rem .25rem;font-size:.58rem}
+.inc{min-width:0}.inc b{min-width:0}.inc .t{display:none}
+.dl{padding:.25rem .4rem;font-size:0}.dl i{font-size:.75rem}
+tfoot{display:table-footer-group}tfoot td{background:#e6efff;font-weight:700}
+tr.grp td{background:#f1f5fb;font-weight:700;color:#1a4175}
+@media(max-width:600px){main>.tw th{font-size:0;letter-spacing:0;padding:.4rem .16rem}
+main>.tw th::before{font-size:.6rem}main>.tw th:nth-child(1)::before{content:"UT"}main>.tw th:nth-child(2)::before{content:"BLQ."}main>.tw th:nth-child(3)::before{content:"ESP."}main>.tw th:nth-child(4)::before{content:"MODELO"}main>.tw th:nth-child(5)::before{content:"INC."}main>.tw th:nth-child(6)::before{content:"ESTADO"}main>.tw th:nth-child(7)::before{content:"DOC."}
+main>.tw th i{font-size:.6rem}.inc{gap:0}.badge{letter-spacing:0}}
+#arriba{display:block;position:fixed;right:12px;bottom:14px;z-index:70;background:#1a5293;color:#fff;border:0;border-radius:99px;padding:.5rem .8rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#arriba[hidden]{display:none}
 }
 #ficha{display:none!important}
 </style>
@@ -898,11 +931,13 @@ $("pdfBtn").onclick = exportarPDF;
   mz.innerHTML = '<button data-z="1.3" title="Acercar">＋</button><button data-z="0.77" title="Alejar">－</button><button data-z="0">Ajustar</button><button id="img"><i class="fa-solid fa-download"></i> Imagen</button>';
   let agrupar = "", P = {z:1, x:0, y:0};
   // 8 y 6 · indicadores arriba y "Limpiar" arriba del panel
-  function ubicar(){ if(ancho.matches){ lay.before(kp); document.querySelector(".search").before(clear); } else { mKp.after(kp); mCl.after(clear); } }
+  function ubicar(){ if(ancho.matches){ lay.before(kp); document.querySelector(".search").before(clear); } else { lay.before(kp); mCl.after(clear); } }
   ancho.addEventListener("change", ubicar); ubicar();
   // 12 · panel plegable
-  const plegar = v => { lay.classList.toggle("plegado", v); pl.textContent = v ? "»" : "« Plegar"; try{ localStorage.setItem("inc_plegado", v ? "1" : ""); }catch(e){} };
-  let ini = false; try{ ini = !!localStorage.getItem("inc_plegado"); }catch(e){} plegar(ini);
+  const kPl = () => ancho.matches ? "inc_plegado" : "inc_plegado_m";
+  const plegar = v => { lay.classList.toggle("plegado", v); pl.textContent = ancho.matches ? (v ? "»" : "« Plegar") : (v ? "Filtros ▾" : "Ocultar filtros ▴"); try{ localStorage.setItem(kPl(), v ? "1" : "0"); }catch(e){} };
+  const inicial = () => { let g = null; try{ g = localStorage.getItem(kPl()); }catch(e){} plegar(g === null ? !ancho.matches : g === "1"); };
+  inicial(); ancho.addEventListener("change", inicial);
   pl.onclick = () => plegar(!lay.classList.contains("plegado"));
   // 24 · zoom y arrastre del plano
   const svg = () => document.querySelector("#viz .mapw:not(.m3w)>svg");
@@ -983,7 +1018,7 @@ $("pdfBtn").onclick = exportarPDF;
       document.querySelectorAll(`.opt[data-k="${k}"]`).forEach(b => b.innerHTML = `${esc(b.dataset.v)}<span class="cnt">${c[b.dataset.v]||0}</span>`); });
     ag.innerHTML = [["","Sin agrupar"],["ut","Por UT"],["bl","Por bloque"]].map(([v,t]) => `<button data-g="${v}" class="${agrupar===v?"on":""}">${t}</button>`).join("");
     const tb = $("tbody"), tabla = tb.parentNode, sum = a => a.reduce((s,r) => s+r.inc, 0);
-    if(agrupar && ancho.matches && cur.length){
+    if(agrupar && cur.length){
       const tr = [...tb.children], gr = new Map();
       cur.forEach((r,i) => { if(!gr.has(r[agrupar])) gr.set(r[agrupar], []); gr.get(r[agrupar]).push([r,tr[i]]); });
       [...gr].sort((a,b) => a[0].localeCompare(b[0],"es",{numeric:true})).forEach(([k,l]) => {
