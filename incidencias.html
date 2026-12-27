@@ -287,6 +287,9 @@ main>.tw th i{font-size:.6rem}.inc{gap:0}.badge{letter-spacing:0}}
 #arriba[hidden]{display:none}
 }
 #ficha{display:none!important}
+/* UT con el mismo formato que el resto de la tabla */
+#tbody .tag{background:none!important;color:inherit!important;padding:0!important;font-weight:inherit!important;font-size:inherit!important}
+.agr{flex-wrap:wrap;max-width:100%}
 </style>
 </head>
 <body>
@@ -1016,7 +1019,7 @@ $("pdfBtn").onclick = exportarPDF;
     const val = {est:r => r.est, ut:r => r.ut, esp:r => r.esp, doc:r => r.url ? "Con enlace" : "Sin enlace"};
     Object.keys(val).forEach(k => { const c = {}; filtered(k).forEach(r => c[val[k](r)] = (c[val[k](r)]||0)+1);
       document.querySelectorAll(`.opt[data-k="${k}"]`).forEach(b => b.innerHTML = `${esc(b.dataset.v)}<span class="cnt">${c[b.dataset.v]||0}</span>`); });
-    ag.innerHTML = [["","Sin agrupar"],["ut","Por UT"],["bl","Por bloque"]].map(([v,t]) => `<button data-g="${v}" class="${agrupar===v?"on":""}">${t}</button>`).join("");
+    ag.innerHTML = [["","Sin agrupar"],["ut","Por UT"],["bl","Por bloque"],["esp","Por especialidad"]].map(([v,t]) => `<button data-g="${v}" class="${agrupar===v?"on":""}">${t}</button>`).join("");
     const tb = $("tbody"), tabla = tb.parentNode, sum = a => a.reduce((s,r) => s+r.inc, 0);
     if(agrupar && cur.length){
       const tr = [...tb.children], gr = new Map();
