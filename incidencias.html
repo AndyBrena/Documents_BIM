@@ -1100,7 +1100,8 @@ $("pdfBtn").onclick = exportarPDF;
     if(agrupar && cur.length){
       const tr = [...tb.children], gr = new Map();
       cur.forEach((r,i) => { if(!gr.has(r[agrupar])) gr.set(r[agrupar], []); gr.get(r[agrupar]).push([r,tr[i]]); });
-      [...gr].sort((a,b) => a[0].localeCompare(b[0],"es",{numeric:true})).forEach(([k,l]) => {
+      const tot = l => sum(l.map(x => x[0]));
+      [...gr].sort((a,b) => (agrupar==="bl" && ancho.matches && tot(b[1])-tot(a[1])) || a[0].localeCompare(b[0],"es",{numeric:true})).forEach(([k,l]) => {
         const h = document.createElement("tr"); h.className = "grp"; h.innerHTML = `<td colspan="7">${esc(k)} · ${l.length} modelos · ${num(sum(l.map(x => x[0])))} incidencias</td>`;
         tb.append(h, ...l.map(x => x[1])); });
     }
