@@ -816,8 +816,15 @@ function verAvance(){
   const puntos = a.map((p,i) => {
     return `<g><title>${esc(p.et)} · ${fe(p.d)} · ${num(p.n)} incidencias</title><circle cx="${x(i)}" cy="${y(p.n)}" r="4.5" fill="#1a5293"/>` +
       (ver(i) ? `<text x="${x(i)}" y="${y(p.n)-10}" text-anchor="middle" fill="#1e293b" font-weight="600">${k(p.n)}</text><text x="${x(i)}" y="${H-48}" text-anchor="middle" fill="#334155">${fe(p.d)}</text>` : "") + `</g>`; }).join("");
+  // separador de año: línea punteada donde cambia el año
+  const an = v => new Date(Math.round((v-25569)*864e5)).getUTCFullYear();
+  const cortes = a.map((p,i) => i && an(p.d) !== an(a[i-1].d) ? i : 0).filter(Boolean);
+  const anios = cortes.length ? [0,...cortes].map((i,n,l) => { const fin = n+1 < l.length ? l[n+1] : a.length;
+    const ini = n ? (x(i-1)+x(i))/2 : 50, der = n+1 < l.length ? (x(fin-1)+x(fin))/2 : W-20;
+    return (n ? `<line x1="${ini}" x2="${ini}" y1="4" y2="${y(0)}" stroke="#64748b" stroke-dasharray="5 4"/>` : "") +
+      `<text x="${(ini+der)/2}" y="16" text-anchor="middle" fill="#1a4175" font-size="14" font-weight="700">${an(a[i].d)}</text>`; }).join("") : "";
   d.innerHTML = `<div class="vh"><b>Avance de incidencias · de ${num(a[0].n)} a ${num(a[a.length-1].n)}</b><button type="button" class="btn" data-x>✕ Cerrar</button></div>
-    <svg viewBox="0 0 ${W} ${H-30}">${rejilla}<path d="${curva} L${x(a.length-1)},${y(0)} L${x(0)},${y(0)} Z" fill="#1a5293" opacity=".08"/><path d="${curva}" fill="none" stroke="#1a5293" stroke-width="2.5"/>${puntos}</svg>`;
+    <svg viewBox="0 0 ${W} ${H-30}">${rejilla}<path d="${curva} L${x(a.length-1)},${y(0)} L${x(0)},${y(0)} Z" fill="#1a5293" opacity=".08"/><path d="${curva}" fill="none" stroke="#1a5293" stroke-width="2.5"/>${puntos}${anios}</svg>`;
   document.body.append(d); d.showModal();
   d.querySelector("[data-x]").onclick = () => d.close(); d.onclose = () => d.remove();
 }
