@@ -954,48 +954,94 @@ async function exportarPDF(){
   if(!window.jspdf){ alert("No se pudo cargar la librería de PDF. Revisa tu conexión."); return; }
   const R = resumen(), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", compress:true});
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
-  const AZ = [26,65,117], NA = [180,83,9], GR = [100,116,139];
+  const AZ = [26,65,117], NA = [180,83,9], GR = [100,116,139], VE = [21,128,61], RO = [190,18,60], TX = [51,65,85];
   const logo = await logoDataUrl();
+  const av = window.avance || [], ini = av[0], ult = av[av.length-1], prev = av[av.length-2];
+  const dia = d => new Date(Math.round((d-25569)*864e5)).toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"});
+  const corte = window.fechaXls || fechaHoy();
+  const red = ini && ult && ini.n ? (ini.n-ult.n)/ini.n*100 : null, nOK = R.tot-R.pen.length, pOK = R.tot ? nOK/R.tot*100 : 0;
+  const tit = (t,y) => { doc.setFillColor(...AZ).rect(M,y-4,1.4,5,"F"); doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11.5).text(t, M+4, y); };
+
+  // Encabezado
+  doc.setFillColor(...AZ).rect(0,0,W,30,"F");
   let x0 = M;
-  if(logo){ const lh = 11, lw = lh*logo.w/logo.h; doc.addImage(logo.url,"PNG",M,10,lw,lh); x0 = M+lw+5; }
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(16).text("Resumen ejecutivo de incidencias", x0, 15);
-  doc.setFont("helvetica","normal").setFontSize(9).setTextColor(...GR).text("EOPNP - SUPERVISIÓN · Modelos pendientes · Corte al " + fechaHoy(), x0, 20);
-  doc.setDrawColor(203,213,225).line(M,25,W-M,25);
+  if(logo){ const lh = 11, lw = lh*logo.w/logo.h; doc.setFillColor(255,255,255).roundedRect(M,8,lw+4,lh+3,1.5,1.5,"F"); doc.addImage(logo.url,"PNG",M+2,9.5,lw,lh); x0 = M+lw+10; }
+  doc.setTextColor(255,255,255).setFont("helvetica","bold").setFontSize(16).text("Informe de incidencias de modelos BIM", x0, 14);
+  doc.setFont("helvetica","normal").setFontSize(9).text("Proyecto EOPNP (CUI 2235055) · Supervisión · Área BIM", x0, 20);
+  doc.text("Corte de datos: " + corte + "   ·   Elaborado por: Ing. Andy Breña, Modelador BIM", x0, 25);
 
-  // KPIs
-  const k = [[num(R.pen.length),"Modelos pendientes",R.pct.toFixed(1)+"% de "+num(R.tot)+" modelos",NA],
-             [num(R.penInc),"Incidencias en pendientes",R.pctInc.toFixed(1)+"% de "+num(R.totInc)+" totales",[190,18,60]],
-             [num(Math.round(R.prom)),"Incid. por modelo (prom.)",num(R.sinInc)+" pendientes sin incidencias",AZ],
-             [num(R.tot-R.pen.length),"Modelos OK",(100-R.pct).toFixed(1)+"% del total",[21,128,61]]];
-  const bw = (W-2*M-3*4)/4;
-  k.forEach(([v,l,sub,c],i) => { const x = M+i*(bw+4);
-    doc.setFillColor(248,250,252).setDrawColor(226,232,240).roundedRect(x,30,bw,24,2,2,"FD");
-    doc.setTextColor(...c).setFont("helvetica","bold").setFontSize(17).text(v,x+4,41);
-    doc.setTextColor(51,65,85).setFont("helvetica","bold").setFontSize(7.5).text(l,x+4,46.5);
-    doc.setTextColor(...GR).setFont("helvetica","normal").setFontSize(7).text(sub,x+4,51); });
+  // Indicadores
+  const k = [[num(R.tot),"Modelos revisados",AZ],[num(nOK),"Modelos OK ("+pOK.toFixed(1)+"%)",VE],[num(R.pen.length),"Modelos pendientes",NA],
+             [num(R.totInc),"Incidencias activas",RO],[red === null ? "—" : red.toFixed(1)+"%","Incidencias reducidas",VE]];
+  const bw = (W-2*M-4*3)/5;
+  k.forEach(([v,l,c],i) => { const x = M+i*(bw+3);
+    doc.setFillColor(248,250,252).setDrawColor(226,232,240).roundedRect(x,35,bw,20,2,2,"FD");
+    doc.setFillColor(...c).rect(x,37,1,16,"F");
+    doc.setTextColor(...c).setFont("helvetica","bold").setFontSize(15).text(v,x+4,44.5);
+    doc.setTextColor(...TX).setFont("helvetica","normal").setFontSize(7).text(l,x+4,50.5); });
 
-  // Tablas con barra
-  const mkBar = (title, arr, y, color) => {
-    doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text(title, M, y);
-    const mx = Math.max(1, ...arr.map(a => a.inc));
-    doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"grid", head:[["","Modelos pend.","Incidencias","% incid.","Distribución"]],
-      body: arr.map(a => [a.name, num(a.n), num(a.inc), (R.penInc ? a.inc/R.penInc*100 : 0).toFixed(1)+"%", ""]),
-      styles:{fontSize:8,cellPadding:1.6,lineColor:[226,232,240]}, headStyles:{fillColor:AZ,textColor:255},
-      columnStyles:{0:{fontStyle:"bold",cellWidth:22},1:{halign:"right",cellWidth:30},2:{halign:"right",cellWidth:30},3:{halign:"right",cellWidth:24}},
-      didDrawCell: d => { if(d.section==="body" && d.column.index===4){ const a = arr[d.row.index], w = (d.cell.width-4)*a.inc/mx;
-        doc.setFillColor(...color).roundedRect(d.cell.x+2, d.cell.y+d.cell.height/2-1.5, Math.max(.4,w), 3, 1, 1, "F"); } } });
+  // Síntesis (calculada de los datos)
+  tit("Síntesis", 65);
+  const porBl = Object.entries(R.pen.reduce((m,r) => { m[r.ut+" "+r.bl] = (m[r.ut+" "+r.bl]||0)+r.inc; return m; }, {})).sort((a,b) => b[1]-a[1]).slice(0,3);
+  const top10 = R.top.reduce((s,r) => s+r.inc, 0), ut1 = [...R.ut].sort((a,b) => b.inc-a.inc)[0], es1 = R.esp[0];
+  const de = v => R.penInc ? (v/R.penInc*100).toFixed(1)+"%" : "0%";
+  const puntos = [];
+  if(red !== null) puntos.push("Las incidencias pasaron de "+num(ini.n)+" ("+dia(ini.d)+") a "+num(ult.n)+" ("+dia(ult.d)+"): "+red.toFixed(1)+"% de reducción.");
+  if(prev && prev.n) puntos.push("Frente al corte anterior ("+dia(prev.d)+") "+(ult.n <= prev.n ? "bajaron " : "subieron ")+num(Math.abs(prev.n-ult.n))+" incidencias ("+(Math.abs(ult.n-prev.n)/prev.n*100).toFixed(1)+"%).");
+  puntos.push(num(nOK)+" de "+num(R.tot)+" modelos están OK; quedan "+num(R.pen.length)+" pendientes.");
+  if(ut1 && es1) puntos.push("La mayor carga está en "+ut1.name+" ("+de(ut1.inc)+") y en la especialidad "+es1.name+" ("+de(es1.inc)+").");
+  if(R.top.length) puntos.push("Los "+R.top.length+" modelos más críticos concentran el "+de(top10)+" de las incidencias.");
+  if(porBl.length) puntos.push("Prioridad de atención: "+porBl.map(([n,v]) => n+" ("+num(v)+")").join(", ")+".");
+  let y = 72;
+  doc.setFont("helvetica","normal").setFontSize(9.5).setTextColor(...TX);
+  puntos.forEach(t => { const l = doc.splitTextToSize(t, W-2*M-6); doc.setFillColor(...AZ).circle(M+1.5,y-1.1,.8,"F"); doc.text(l, M+5, y); y += l.length*4.6+1.6; });
+
+  // Evolución
+  if(av.length > 1){
+    y += 7; tit("Evolución de incidencias", y); y += 8;
+    const gx = M+12, gw = W-M-gx-3, gh = Math.min(95, H-y-30), mx = Math.max(...av.map(a => a.n))*1.1 || 1;
+    const px = i => gx+3+i*(gw-6)/(av.length-1), py = n => y+gh-n/mx*gh;
+    doc.setFontSize(7).setLineWidth(.2);
+    for(let i=0;i<=4;i++){ const v = mx*i/4; doc.setDrawColor(226,232,240).line(gx,py(v),gx+gw,py(v)); doc.setTextColor(...GR).text(num(Math.round(v)), gx-2, py(v)+1, {align:"right"}); }
+    const P = av.map((a,i) => [px(i), py(a.n)]), m = P.slice(1).map((q,i) => (q[1]-P[i][1])/(q[0]-P[i][0]));
+    const t = P.map((_,i) => i===0 ? m[0] : i===P.length-1 ? m[i-1] : m[i-1]*m[i] <= 0 ? 0 : 2/(1/m[i-1]+1/m[i]));
+    const seg = P.slice(1).map((q,i) => { const p = P[i], h = (q[0]-p[0])/3, d = q[0]-p[0];
+      return [h, t[i]*h, d-h, q[1]-t[i+1]*h-p[1], d, q[1]-p[1]]; });
+    doc.setDrawColor(...AZ).setLineWidth(.7).lines(seg, P[0][0], P[0][1], [1,1], "S");
+    const paso = Math.ceil(av.length/17);
+    av.forEach((a,i) => { doc.setFillColor(...AZ).circle(P[i][0],P[i][1],.9,"F");
+      if(i%paso && i !== av.length-1) return;
+      doc.setTextColor(30,41,59).setFont("helvetica","bold").setFontSize(6.5).text(a.n >= 1000 ? (a.n/1000).toFixed(1)+"k" : num(a.n), P[i][0]+.8, P[i][1]-2.2, {align:"center"});
+      doc.setTextColor(...GR).setFont("helvetica","normal").text(dia(a.d).slice(0,5), P[i][0], y+gh+4.5, {align:"center"}); });
+    doc.setLineWidth(.2);
+  }
+
+  // Avance por UT y especialidad
+  const tabla = (t, key, col, y) => {
+    tit(t, y);
+    const g = {}; rows.forEach(r => { const o = g[r[key]||"—"] ||= {n:0,ok:0,inc:0}; o.n++; if(!esPend(r)) o.ok++; else o.inc += r.inc; });
+    const arr = Object.entries(g).sort((a,b) => key === "ut" ? a[0].localeCompare(b[0],"es",{numeric:true}) : b[1].inc-a[1].inc);
+    doc.autoTable({ startY:y+3, margin:{left:M,right:M}, theme:"grid", head:[[col,"Modelos","OK","Pendientes","Incidencias","% del total","Avance (modelos OK)"]],
+      body: arr.map(([n,o]) => [n, num(o.n), num(o.ok), num(o.n-o.ok), num(o.inc), de(o.inc), ""]),
+      foot: [["TOTAL", num(R.tot), num(nOK), num(R.pen.length), num(R.penInc), "100%", pOK.toFixed(1)+"%"]],
+      styles:{fontSize:8,cellPadding:1.6,lineColor:[226,232,240],halign:"right"}, headStyles:{fillColor:AZ,textColor:255,halign:"center"},
+      footStyles:{fillColor:[226,232,240],textColor:AZ,halign:"right"}, columnStyles:{0:{halign:"left",fontStyle:"bold",cellWidth:22},6:{cellWidth:48,halign:"left"}},
+      didDrawCell: d => { if(d.section !== "body" || d.column.index !== 6) return; const o = arr[d.row.index][1], p = o.ok/o.n, cy = d.cell.y+d.cell.height/2;
+        doc.setFillColor(226,232,240).roundedRect(d.cell.x+2,cy-1.4,32,2.8,1,1,"F");
+        if(p) doc.setFillColor(34,197,94).roundedRect(d.cell.x+2,cy-1.4,32*p,2.8,1,1,"F");
+        doc.setTextColor(...TX).setFontSize(7.5).text(Math.round(p*100)+"%", d.cell.x+d.cell.width-2, cy+1, {align:"right"}); } });
     return doc.lastAutoTable.finalY;
   };
-  let y = mkBar("Pendientes por Unidad de Trabajo", R.ut, 63, [245,158,11]);
-  y = mkBar("Pendientes por Especialidad", R.esp, y+9, [59,130,196]);
-
-  // Top 10
-  if(y > H-70){ doc.addPage(); y = 16; } else y += 9;
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(11).text("Top 10 modelos pendientes con más incidencias", M, y);
-  doc.autoTable({ startY:y+2, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid."]],
-    body: R.top.map((r,i) => [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
+  doc.addPage();
+  y = tabla("Avance por Unidad de Trabajo", "ut", "UT", 18);
+  y = tabla("Avance por Especialidad", "esp", "Esp.", y+12);
+  if(y > H-85){ doc.addPage(); y = 18; } else y += 12;
+  tit("Modelos críticos (Top 10)", y);
+  let acum = 0;
+  doc.autoTable({ startY:y+3, margin:{left:M,right:M}, theme:"striped", head:[["#","UT","Bloque","Esp.","Modelo","Incid.","% acum."]],
+    body: R.top.map((r,i) => { acum += r.inc; return [i+1, r.ut, r.bl, r.esp, r.mod, num(r.inc), de(acum)]; }),
     styles:{fontSize:7.5,cellPadding:1.5,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255},
-    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"}} });
+    columnStyles:{0:{cellWidth:8},1:{cellWidth:12},2:{cellWidth:16},3:{cellWidth:14},5:{halign:"right",cellWidth:16,fontStyle:"bold"},6:{halign:"right",cellWidth:18}} });
 
   // Plano de bloques (solo modelos pendientes)
   try{
@@ -1018,19 +1064,35 @@ async function exportarPDF(){
       .text(doc.splitTextToSize(rojos.map(b => lab(b.id)+" ("+num(mm[b.id].inc)+")").join("  ·  ") || "Ninguno", mw), M, yy+5);
   }catch(e){ console.warn("No se pudo agregar el plano al PDF", e); }
 
-  // Listado completo
+  // Listado completo por bloque
   doc.addPage();
-  doc.setTextColor(...AZ).setFont("helvetica","bold").setFontSize(12).text("Detalle de modelos pendientes ("+num(R.pen.length)+")", M, 16);
-  doc.autoTable({ startY:20, margin:{left:M,right:M,bottom:14}, theme:"striped", head:[["UT","Bloque","Esp.","Modelo","Incid."]],
-    body: R.lista.map(r => [r.ut, r.bl, r.esp, r.mod, num(r.inc)]),
-    styles:{fontSize:7,cellPadding:1.3,overflow:"linebreak"}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
-    columnStyles:{0:{cellWidth:12},1:{cellWidth:16},2:{cellWidth:14},4:{halign:"right",cellWidth:16}} });
+  tit("Detalle de modelos pendientes por bloque ("+num(R.pen.length)+")", 18);
+  const gb = {}; R.lista.forEach(r => (gb[r.ut+"|"+r.bl] ||= []).push(r));
+  const cuerpo = [], urls = [];
+  Object.entries(gb).map(([k,a]) => [k,a,a.reduce((s,r) => s+r.inc,0)]).sort((a,b) => b[2]-a[2]).forEach(([k,a,t]) => {
+    const [u,bl] = k.split("|");
+    cuerpo.push([{content:u+" · "+bl+"  —  "+a.length+(a.length>1?" modelos":" modelo"), colSpan:2, styles:{fillColor:[219,234,254],textColor:AZ,fontStyle:"bold"}},
+      {content:num(t), styles:{fillColor:[219,234,254],textColor:AZ,fontStyle:"bold",halign:"right"}}, {content:"", styles:{fillColor:[219,234,254]}}]); urls.push(null);
+    a.forEach(r => { cuerpo.push([r.esp, r.mod, num(r.inc), r.url ? "Abrir" : "—"]); urls.push(r.url); });
+  });
+  doc.autoTable({ startY:22, margin:{left:M,right:M,top:14,bottom:14}, theme:"grid", head:[["Esp.","Modelo","Incid.","Documento"]], body: cuerpo,
+    styles:{fontSize:7.5,cellPadding:1.3,overflow:"linebreak",lineColor:[226,232,240]}, headStyles:{fillColor:AZ,textColor:255}, showHead:"everyPage",
+    columnStyles:{0:{cellWidth:16},2:{halign:"right",cellWidth:18},3:{halign:"center",cellWidth:20,textColor:[29,78,216]}},
+    didDrawCell: d => { const u = urls[d.row.index]; if(d.section === "body" && d.column.index === 3 && u) doc.link(d.cell.x,d.cell.y,d.cell.width,d.cell.height,{url:u}); } });
+
+  // Firmas
+  y = doc.lastAutoTable.finalY + 28;
+  if(y > H-20){ doc.addPage(); y = 45; }
+  ["Elaborado por","Revisado por"].forEach((t,i) => { const x = M+15+i*92;
+    doc.setDrawColor(100,116,139).line(x,y,x+60,y);
+    doc.setTextColor(...TX).setFont("helvetica","bold").setFontSize(8.5).text(t, x+30, y+4.5, {align:"center"});
+    if(!i) doc.setFont("helvetica","normal").text("Ing. Andy Breña · Modelador BIM", x+30, y+9, {align:"center"}); });
 
   // Pie de página
   const n = doc.internal.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...GR);
     doc.text("CESEL Ingenieros · EOPNP - Supervisión", M, H-7); doc.text("Página "+i+" de "+n, W-M, H-7, {align:"right"}); }
-  doc.save("Resumen_Ejecutivo_Pendientes_" + new Date().toISOString().slice(0,10) + ".pdf");
+  doc.save("Informe_Incidencias_BIM_" + new Date().toISOString().slice(0,10) + ".pdf");
 }
 $("pdfBtn").onclick = exportarPDF;
 
