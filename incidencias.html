@@ -972,7 +972,7 @@ $("pdfBtn").onclick = exportarPDF;
   window.extraPC = () => {
     try{ localStorage.setItem("inc_filtros", estado()); }catch(e){}
     if(!F.bl) fi.hidden = true; else if(!fi.hidden) ficha();
-    if(fechaDatos) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${fechaDatos}</b><span>datos del Excel</span></div>`);
+    if(fechaDatos) $("kpis").insertAdjacentHTML("beforeend", `<div class="kpi fecha"><b style="font-size:1.05rem">${fechaDatos}</b></div>`);
     const act = [];
     if($("q").value) act.push(["q","","Buscar: "+$("q").value]);
     ["est","doc","bl"].forEach(k => F[k] && act.push([k,F[k],F[k]]));
