@@ -481,7 +481,7 @@ function update(){
 let prevK=[];
 function kpis(){
   const tot = cur.reduce((s,r) => s+r.inc, 0), ok = cur.filter(r => r.est==="OK").length;
-  const d = [["", cur.length, "modelos"],["", tot, "incidencias totales"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"],["", cur.filter(r => r.url).length, "con documento"]];
+  const d = [["", cur.length, "modelos"],["", tot, "incidencias activas"],["ok", ok, "modelos OK"],["pen", cur.length-ok, "modelos pendientes"],["", cur.filter(r => r.url).length, "con documento"]];
   $("kpis").innerHTML = d.map(([c,n,t]) => `<div class="kpi ${c}"><b>0</b><span>${t}</span></div>`).join("");
   $("kpis").querySelectorAll(".kpi b").forEach((el,i) => {
     const from = prevK[i]||0, to = d[i][1], t0 = performance.now();
