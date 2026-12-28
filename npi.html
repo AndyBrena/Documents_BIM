@@ -350,7 +350,12 @@ function fmt(c){
 }
 // EJES siempre es texto: si Excel convirtió "1-5" en fecha, se devuelve como "1 - 5"
 const ejeTxt = t => String(t ?? "").replace(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/, (m,d,n) => `${+d} - ${+n}`);
-const ejes = lista => (lista || []).map(x => { if(x.d) x.d[7] = ejeTxt(x.d[7]); return x; });
+// El orden de los sectores no cambia la actividad: "SECTOR B3, B2, B1" y "B1, B2, B3" son la misma
+const canon = id => String(id || "").split("|").map((p,i) => i === 2 ? p.split(/(?=SECTOR)/).sort().join("") : p).join("|");
+// se guarda el ID original de la hoja (raw) para escribir en la misma fila; primero las filas ya marcadas
+const marca = x => (x.r === "SI" || x.o === "SI") ? 0 : 1;
+const ejes = lista => (lista || []).map(x => { if(x.d) x.d[7] = ejeTxt(x.d[7]); if(x.id){ x.raw = x.id; x.id = canon(x.id); } return x; }).sort((a,b) => marca(a) - marca(b));
+const idHoja = (act, fecha) => { const x = REG.find(y => y.id === act && iso(y.d[0]) === iso(fecha)); return x ? x.raw : act; };
 const dividir = (t, sep) => String(t || "").split(sep).map(x => x.trim()).filter(Boolean);
 
 function analizarHoja(ws){
@@ -500,7 +505,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycby9DsyONSBIweZRo8GvxVFn
 let REG = [];   // filas de la hoja: una por actividad y día
 const guardado = (k, v) => { try{ if(v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
 const valor = (r, k) => { const i = COLS.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
-const clave = r => r.id || ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|");
+const clave = r => canon(r.id || ["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(valor(r, k))).join("|"));
 const iso = s => { const m = String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0") : String(s); };
 const corta = s => String(s).slice(0,5);
 // estado de una actividad en un día; la observación se arrastra hasta que se quite
@@ -579,6 +584,8 @@ async function traerChecks(){
 }
 // text/plain evita el bloqueo CORS de Apps Script
 async function enviar(datos){
+  if(datos.act && datos.datos) datos = {...datos, act:idHoja(datos.act, datos.datos[0])};
+  if(datos.filas) datos = {...datos, filas:datos.filas.map(f => ({...f, act:idHoja(f.act, f.datos[0])}))};
   const j = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify(datos)})).json();
   if(!j.ok) throw new Error(j.error);
   REG = ejes(j.lista);
