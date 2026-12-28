@@ -205,6 +205,9 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .seg input.x:checked::after{content:"\2715";color:#fff;font-size:.8rem;font-weight:700;line-height:1}
 .seg label.obs{background:#fee2e2;border-color:#fca5a5;color:#991b1b;font-weight:700}
 .seg label.off{opacity:.5;cursor:not-allowed}
+.hley{display:flex;flex-wrap:wrap;gap:.35rem;flex:1;margin:0 .7rem}.hley span{font-size:.72rem;font-weight:700;border-radius:6px;padding:.15rem .5rem}.hley .p{background:#fef3c7;color:#92400e}.hley .v{background:#dcfce7;color:#166534}.hley .r{background:#ede9fe;color:#6d28d9}.hley .o{background:#fee2e2;color:#991b1b}
+.mini.repro{border-left-color:#7c3aed}.mini.repro .ver{background:#ede9fe;color:#6d28d9}
+.rp{align-self:center;font-size:.76rem;font-weight:700;color:#6d28d9;background:#ede9fe;border-radius:6px;padding:.2rem .5rem}
 .antes{align-self:center;font-size:.76rem;font-weight:700;color:var(--ok)}
 .mini.obs{border-left-color:#dc2626}
 .mini.obs .ver{background:#fee2e2;color:#991b1b}
@@ -283,7 +286,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 </div>
 
-<dialog id="hist"><div class="htop"><b id="htit"></b><button class="btn" id="hclose"><i class="fa-solid fa-xmark"></i> Cerrar</button></div><div class="hlist" id="hlist"></div></dialog>
+<dialog id="hist"><div class="htop"><b id="htit"></b><div class="hley"><span class="p">Pendiente</span><span class="v">Verificado</span><span class="r">Reprogramado</span><span class="o">Observado</span></div><button class="btn" id="hclose"><i class="fa-solid fa-xmark"></i> Cerrar</button></div><div class="hlist" id="hlist"></div></dialog>
 
 <dialog id="login"><form method="dialog">
   <b>Escriba su nombre para marcar</b>
@@ -507,6 +510,15 @@ function estado(id, fecha){
   const fotos = [...new Set([...((fila && fila.p) || []), ...((ult && ult.o === "SI" && ult.p) || [])])];
   return {fotos, hecho: fila && fila.r === "SI" ? fila : null, obs: ult && ult.o === "SI" ? ult : null, antes: mias.find(x => iso(x.d[0]) < hoy && x.r === "SI")};
 }
+// pasada, sin check ni observación, y la misma actividad vuelve a estar en una fecha posterior
+function reprog(id, fecha){
+  const f = iso(fecha), {hecho, obs} = estado(id, fecha);
+  if(hecho || obs || f >= iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}))) return "";
+  const luego = REG.filter(x => x.id === id && iso(x.d[0]) > f).sort((a,b) => iso(a.d[0]).localeCompare(iso(b.d[0])));
+  if(!luego.length) return "";
+  const ok = luego.find(x => x.r === "SI");
+  return ok ? "↷ Reprogramada · ejecutada el " + corta(ok.d[0]) : "↷ Reprogramada al " + corta(luego[0].d[0]);
+}
 function seguimiento(r){
   const a = clave(r), f = valor(r, "FECHA"), {hecho:h, obs:o, antes, fotos} = estado(a, f);
   const d = `data-a="${esc(a)}" data-f="${esc(f)}"`;
@@ -515,6 +527,7 @@ ${r.np ? '<span class="np">NO PROGRAMADA</span>' : ""}
 <button type="button" class="btn edit${r.corr ? " ok" : ""}" data-e="${esc(a)}" data-f="${esc(f)}" title="${r.corr ? "Corregido: " + esc(r.corr) : "Corregir datos"}"><i class="fa-solid fa-pen"></i></button>
 <label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
 <label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
+${reprog(a, f) ? `<span class="rp">${esc(reprog(a, f))}</span>` : ""}
 ${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
 <button type="button" class="btn" data-c="${esc(a)}" data-f="${esc(f)}"><i class="fa-solid fa-camera"></i> Foto</button>
 ${fotos.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="mf" loading="lazy" alt="Foto" src="https://drive.google.com/thumbnail?id=${esc(idFoto(u))}&sz=w200"></a>`).join("")}
@@ -536,10 +549,10 @@ function verHistorial(a){
     .map(([id,d]) => [id, d, cruza(se, d.SECTOR)])
     // primero el sector de la tarjeta; dentro de cada grupo, por ejes y luego por descripción
     .sort((p,q) => q[2] - p[2] || abc(p[1].EJES, q[1].EJES) || abc(p[1].DESCRIPCION, q[1].DESCRIPCION) || iso(q[1].FECHA).localeCompare(iso(p[1].FECHA)));
-  $("htit").textContent = [bl, pi].filter(Boolean).join(" · ") + ` (${lista.length})`;
-  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const {hecho:h, obs:o} = estado(id, d.FECHA);
+  $("htit").textContent = [bl, pi].filter(Boolean).join(" · ");
+  $("hlist").innerHTML = lista.map(([id,d,mismo], i) => { const {hecho:h, obs:o} = estado(id, d.FECHA), rp = reprog(id, d.FECHA);
     const titulo = !i || mismo !== lista[i-1][2] ? `<h4 class="hg">${mismo ? esc(se || "Sin sector") : "Otros sectores"}</h4>` : "";
-    return titulo + `<article class="mini${o ? " obs" : h ? " ok" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${o ? "✖ Observado · " + esc(o.ou) : h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : "Pendiente"}</span></article>`; }).join("");
+    return titulo + `<article class="mini${o ? " obs" : h ? " ok" : rp ? " repro" : ""}${mismo ? " mismo" : ""}"><header><span>${esc(d.ESPECIALIDAD)}</span><small>${esc(d.FECHA)}</small></header><div><b>${esc(d.ELEMENTO)}</b> · <small>${mismo ? "" : esc(d.SECTOR || "Sin sector") + " · "}Ejes ${esc(d.EJES || "—")}</small></div><div>${esc(d.DESCRIPCION)}</div><span class="ver">${o ? "✖ Observado · " + esc(o.ou) : h ? "✔ Verificado · " + esc(h.u) + " · " + esc(h.f) : rp ? esc(rp) : "Pendiente"}</span></article>`; }).join("");
   $("hist").showModal(); $("hlist").parentElement.scrollTop = 0;
 }
 $("tbody").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if(b) verHistorial(b.dataset.h); });
