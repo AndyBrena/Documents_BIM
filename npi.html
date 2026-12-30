@@ -596,7 +596,7 @@ $("sync").onclick = async () => {
   if(!confirm(`¿Actualizar el Seguimiento con las ${prog.length} actividades del NPI ${META.npi || ""}?`)) return;
   $("sync").disabled = true; aviso("Actualizando Seguimiento…", true);
   try{
-    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
+    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k)), planos:r.planos.join(" / "), enlaces:r.urls.join("\n")}))});
     aviso("Seguimiento actualizado.", true); actualizar();
   }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
   $("sync").disabled = false;
