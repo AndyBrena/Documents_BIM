@@ -272,6 +272,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .utley i{width:14px;height:14px;border-radius:4px}.utley b{margin-left:auto;padding-left:.6rem;color:#64748b}
 .utley button.on{border-color:#1b5192;background:#e6efff;box-shadow:0 0 0 1px #1b5192}
 @media(max-width:560px){.utfila{flex-direction:column}.utley{flex-direction:row;flex-wrap:wrap}}
+#rmapa .bk.col path,#rmapa .bk.col circle{fill:var(--ut)}#rmapa .bk.col:not(.on) path,#rmapa .bk.col:not(.on) circle{fill-opacity:.75}
+#rmapa .bk.col.perim path{fill:none;stroke:var(--ut)}#rmapa .bk.col.perim path.hit{stroke:transparent}
 </style>
 </head>
 <body>
@@ -986,7 +988,7 @@ function calcularRuta(origen, bloque){
 function mapaRutas(ruta){
   const sel = RUTA_DEST, ids = new Set(sel ? [sel] : []);
   const grp = MAPA.b.map(b => { const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>`;
-    return `<g class="bk ${ids.has(b.id) ? "r" : "n"}${b.perim?" perim":""}" data-b="${b.id}">${shape}</g>`; }).join("");
+    return `<g style="--ut:${UTCOL[utDe(b.id)] || "#cbd5e1"}" class="bk col ${ids.has(b.id) ? "r on" : "n"}${b.perim?" perim":""}" data-b="${b.id}">${shape}</g>`; }).join("");
   const labels = MAPA.b.map(b => `<text class="mlb2" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}"/>`).join("");
   const net = RED.edges.map(([t,a,b,pl]) => `<polyline points="${pl.map(p => p.join(",")).join(" ")}" fill="none" stroke="${BLOQ.has(t) ? "#ef4444" : "#38bdf8"}" stroke-width="${BLOQ.has(t) ? 9 : 5}" ${BLOQ.has(t) ? 'stroke-dasharray="14 8"' : ""} stroke-linecap="round" stroke-linejoin="round"/>`).join("");
