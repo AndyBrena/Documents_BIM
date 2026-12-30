@@ -235,6 +235,32 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 #ley em[style*="#e3f4fd"]{background:#38bdf8!important}
 #ley em[style*="#f1e6dc"]{background:#a0673c!important}
 }
+.rango select{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}.rango{display:flex;gap:.5rem;flex-wrap:wrap}.rango label{display:flex;align-items:center;gap:.35rem;font-size:.82rem;color:#475569}.rango input{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}
+#tbody tr.grp{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:1rem 0 .5rem!important}
+#tbody tr.grp td{display:flex!important;align-items:center;gap:.7rem;width:100%!important;padding:0!important;border:0!important;background:none!important;color:#1e3a5f;font-weight:700;white-space:nowrap}
+#tbody tr.grp td::before{content:none!important}#tbody tr.grp td::after{content:"";flex:1;height:2px;background:#1b5192;opacity:.35}
+#tbody tr.grp small{font-weight:500;color:#64748b}
+.bus{display:contents}
+@media(min-width:901px){
+.card.bar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:.6rem;align-items:stretch}
+.bar .bus,.bar .rango,.bar #filtros{display:contents!important}
+.bar .search,.bar select,.bar .rango label{width:100%!important;min-width:0!important;max-width:none!important;height:2.5rem;box-sizing:border-box;margin:0!important}
+.bar .search input{height:100%;box-sizing:border-box}
+.bar .rango input{flex:1;min-width:0;height:100%;box-sizing:border-box}
+.bar .rango label span{width:3rem}
+.bar .search{grid-area:1/1}.bar #npisel{grid-area:1/2}
+.bar .rango label:nth-of-type(1){grid-area:2/1}.bar .rango label:nth-of-type(2){grid-area:2/2}
+.bar #filtros>:nth-child(1){grid-area:1/3}.bar #filtros>:nth-child(2){grid-area:1/4}.bar #filtros>:nth-child(3){grid-area:2/3}.bar #filtros>:nth-child(4){grid-area:2/4}
+.bar #clear{grid-area:1/5/3/6}
+.bar select,.bar input{font-size:.85rem!important}
+}
+.ms{position:relative;flex:1 1 130px;min-width:120px;font-size:.85rem}
+.ms summary{list-style:none;cursor:pointer;height:2.5rem;box-sizing:border-box;line-height:2.5rem;padding:0 1.6rem 0 .6rem;border:1px solid var(--bd);border-radius:6px;background:#f8fafc;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms summary::-webkit-details-marker{display:none}.ms::after{content:"▾";position:absolute;right:.6rem;top:.65rem;pointer-events:none;color:#475569}
+.ms.on summary{background:#e6efff;border-color:var(--pri);font-weight:600}
+.ms>div{position:absolute;z-index:60;left:0;top:calc(100% + 2px);min-width:100%;width:max-content;max-width:min(320px,85vw);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.18);padding:.3rem 0}
+.ms label{display:flex;gap:.5rem;align-items:center;padding:.4rem .7rem;cursor:pointer;white-space:nowrap}.ms label:hover{background:#eef4ff}
+@media(max-width:560px){.ms{flex-basis:calc(50% - .3rem)}}
 </style>
 </head>
 <body>
@@ -268,7 +294,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div id="ley"></div>
 
   <div class="card bar">
-    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" placeholder="Buscar en el NPI..."></div>
+    <div class="bus"><div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" list="l_npi" placeholder="Buscar en el NPI o N° de NPI..."><datalist id="l_npi"></datalist></div>
+    <div class="rango"><select id="npisel" title="Elegir un NPI guardado"></select><label><span>Desde</span><input type="date" id="desde"></label><label><span>Hasta</span><input type="date" id="hasta"></label></div></div>
     <div id="filtros" class="sels"></div>
     <button class="btn" id="clear"><i class="fa-solid fa-xmark"></i> Limpiar</button>
   </div>
@@ -334,7 +361,7 @@ const NPI_ARCHIVO = "";
 
 let META = {}, COLS = [], rows = [], ETQ = "";
 const etiqueta = n => String(n||"").replace(/\.(xlsx|xlsm|xls)$/i,"").replace(/^NPI[\s_\-]*/i,"").replace(/[_]+/g," ").trim();
-let F = {esp:"", bl:"", enc:"", piso:"", link:""};
+let F = {esp:[], bl:[], enc:[], piso:[], link:""};
 const FILTROS = [["esp","Especialidad","ESPECIALIDAD",true], ["bl","Bloque","BLOQUE",false], ["enc","Encargado","ENCARGADOC",false], ["piso","Piso","PISO",true]];
 
 // ===== LECTURA DEL EXCEL =====
@@ -424,7 +451,7 @@ function cargarDatos(res, nombre){
     o.txt = (r.cells.join(" ") + " " + r.planos.join(" ")).toLowerCase();
     return o;
   });
-  F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = "";
+  F = {esp:[], bl:[], enc:[], piso:[], link:""}; $("q").value = "";
   
   construirFiltros(); $("thead").innerHTML = "<tr>" + COLS.map(c => `<th>${esc(c.name)}</th>`).join("") + "</tr>"; actualizar();
 }
@@ -476,15 +503,23 @@ $("file").onchange = e => { const f = e.target.files[0]; if(!f) return; const no
   r.readAsArrayBuffer(f); e.target.value = ""; };
 
 // ===== FILTROS =====
+const pasa = (f,k) => !F[k].length || F[k].some(v => f[k].includes(v));
+const resumen = (k, lb) => `${lb}: ${!F[k].length ? "todos" : F[k].length === 1 ? F[k][0] : F[k].length + " selecc."}`;
 function construirFiltros(){
-  const sel = (k, lb, vals) => `<select data-k="${k}" aria-label="${lb}"><option value="">${lb}: todos</option>${vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>`;
+  const ab = document.querySelector("#filtros details[open]"), abierto = ab && ab.dataset.k, sc = ab ? ab.querySelector("div").scrollTop : 0;
   let h = "";
-  FILTROS.forEach(([k,lb]) => { const vals = [...new Set(rows.flatMap(r => r.f[k]))].sort((a,b) => a.localeCompare(b,"es",{numeric:true})); if(vals.length) h += sel(k, lb, vals); });
+  FILTROS.forEach(([k,lb]) => {
+    const vals = [...new Set([...rows.flatMap(r => r.f[k]), ...F[k]])].sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
+    if(vals.length) h += `<details class="ms${F[k].length ? " on" : ""}" data-k="${k}"${abierto === k ? " open" : ""}><summary title="${esc(F[k].join(", "))}">${esc(resumen(k,lb))}</summary><div>${vals.map(v => `<label><input type="checkbox" value="${esc(v)}"${F[k].includes(v) ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div></details>`;
+  });
   $("filtros").innerHTML = h;
+  if(abierto){ const d = document.querySelector(`#filtros details[data-k="${abierto}"] div`); if(d) d.scrollTop = sc; }
 }
-$("filtros").addEventListener("change", e => { const o = e.target.closest("select[data-k]"); if(!o) return; F[o.dataset.k] = o.value; actualizar(); });
+$("filtros").addEventListener("change", e => { const d = e.target.closest("details[data-k]"); if(!d) return; F[d.dataset.k] = [...d.querySelectorAll("input:checked")].map(x => x.value); construirFiltros(); actualizar(); });
+// solo un desplegable abierto; se cierra al tocar fuera
+document.addEventListener("click", e => { const actual = e.target.closest && e.target.closest("details.ms"); if(!e.target.isConnected) return; document.querySelectorAll("details.ms[open]").forEach(d => { if(d !== actual) d.open = false; }); });
 $("q").oninput = () => actualizar();
-$("clear").onclick = () => { F = {esp:"", bl:"", enc:"", piso:"", link:""}; $("q").value = ""; actualizar(); };
+$("clear").onclick = () => { F = {esp:[], bl:[], enc:[], piso:[], link:""}; $("q").value = ""; construirFiltros(); actualizar(); };
 
 // ===== COLORES POR ESPECIALIDAD =====
 // Topografía acompaña a otra especialidad: solo da color cuando va sola.
@@ -596,7 +631,7 @@ $("sync").onclick = async () => {
   if(!confirm(`¿Actualizar el Seguimiento con las ${prog.length} actividades del NPI ${META.npi || ""}?`)) return;
   $("sync").disabled = true; aviso("Actualizando Seguimiento…", true);
   try{
-    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k))}))});
+    await enviar({accion:"sync", npi:META.npi || "", filas:prog.map(r => ({act:clave(r), datos:CAMPOS.map(k => valor(r, k)), planos:r.planos.join(" / "), enlaces:r.urls.join("\n")}))});
     aviso("Seguimiento actualizado.", true); actualizar();
   }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
   $("sync").disabled = false;
@@ -685,7 +720,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && row
 const tieneLink = r => r.urls.length > 0;
 function filtrar(){
   const q = $("q").value.trim().toLowerCase();
-  return rows.filter(r => FILTROS.every(([k]) => !F[k] || r.f[k].includes(F[k])) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)));
+  return rows.filter(r => FILTROS.every(([k]) => pasa(r.f,k)) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)));
 }
 function chipsPlanos(r){
   const u = r.urls, p = r.planos;
@@ -710,8 +745,51 @@ function corregir(r){
   r.cells = r.corr ? COLS.map((c,i) => CAMPOS.includes(c.key) ? x.d[CAMPOS.indexOf(c.key)] : r.orig[i]) : r.orig;
   return preparar(r);
 }
+let VER = false, ACTUAL = null;   // viendo NPI anteriores
+function delRango(){
+  const a = $("desde").value.replace(/-/g,""), b = $("hasta").value.replace(/-/g,"");
+  const lista = REG.filter(x => { const k = iso(x.d[0]); return (!a || k >= a) && (!b || k <= b); }).sort((p,q) => iso(q.d[0]).localeCompare(iso(p.d[0])));
+  let dia = "", n = 0;
+  return lista.map(x => {
+    if(x.d[0] !== dia){ dia = x.d[0]; n = 0; }
+    n++;
+    const cells = COLS.map(c => { const i = CAMPOS.indexOf(c.key); return i >= 0 ? x.d[i] : c.key === "ITEM" ? String(n) : c.key === "PLANOAPROBADO" ? (x.pl || "") : ""; });
+    return preparar({cells, planos:dividir(x.pl, /\s*\/\s*/), urls:x.ln || [], np:x.np, id:x.id, corr:x.c, npi:x.n || "", f:{}});
+  });
+}
+$("desde").onchange = $("hasta").onchange = () => {
+  const activo = !!($("desde").value || $("hasta").value);
+  if(activo && !VER) ACTUAL = rows;
+  if(!activo && VER){ rows = ACTUAL; construirFiltros(); }
+  VER = activo; $("sync").disabled = $("nueva").disabled = VER; actualizar();
+};
+$("clear").addEventListener("click", () => { if(VER){ $("desde").value = $("hasta").value = ""; $("desde").onchange(); } });
+// separador: a qué NPI pertenece cada grupo
+function separador(cur, r){
+  const f = valor(r,"FECHA"), mismos = cur.filter(x => valor(x,"FECHA") === f), num = (mismos.find(x => x.npi && x.npi !== "NO PROGRAMADA") || {}).npi;
+  return `<tr class="grp"><td colspan="${COLS.length}">NPI ${num ? "N° " + esc(num) + " · " : "del "}${esc(f)} <small>${mismos.length} ítems</small></td></tr>`;
+}
+// NPI guardados en la hoja, del más reciente al más antiguo
+function listaNPI(){
+  const m = new Map();
+  REG.forEach(x => { const k = iso(x.d[0]), v = m.get(k) || {f:x.d[0], n:""}; if(x.n && x.n !== "NO PROGRAMADA") v.n = x.n; m.set(k, v); });
+  return [...m].sort((a,b) => b[0].localeCompare(a[0])).map(([k,v]) => ({k, t:(v.n ? "NPI " + v.n + " · " : "NPI del ") + v.f}));
+}
+function pintarNPI(){
+  const l = listaNPI(), a = $("desde").value.replace(/-/g,""), b = $("hasta").value.replace(/-/g,"");
+  $("npisel").innerHTML = '<option value="">NPI actual</option>' + l.map(x => `<option value="${x.k}">${esc(x.t)}</option>`).join("");
+  $("npisel").value = a && a === b && l.some(x => x.k === a) ? a : "";
+  $("l_npi").innerHTML = l.map(x => `<option value="${esc(x.t)}">`).join("");
+}
+function verNPI(k){
+  const f = k ? k.slice(0,4) + "-" + k.slice(4,6) + "-" + k.slice(6) : "";
+  $("desde").value = $("hasta").value = f; $("desde").onchange();
+}
+$("npisel").onchange = () => verNPI($("npisel").value);
+$("q").addEventListener("input", () => { const x = listaNPI().find(y => y.t === $("q").value); if(x){ $("q").value = ""; verNPI(x.k); } });
 function mezclar(){
   if(!COLS.length) return;
+  if(VER){ rows = delRango(); construirFiltros(); return; }
   const base = rows.filter(r => !r.np).map(corregir), fechas = new Set(base.map(r => iso(valor(r,"FECHA"))));
   fechas.add(iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})));
   const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0])) && !base.some(r => r.id === x.id && iso(valor(r,"FECHA")) === iso(x.d[0]))).map((x,n) => {
@@ -721,13 +799,13 @@ function mezclar(){
   rows = base.concat(extra); construirFiltros();
 }
 function actualizar(){
-  mezclar();
+  mezclar(); pintarNPI();
   const cur = filtrar();
-    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
+    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(VER ? "Anteriores" : META.npi || "—")}</b><i></i><strong>${esc(VER ? new Set(rows.map(r => valor(r,"FECHA"))).size + " NPI" : ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
   mapaNPI(); ULT = cur; pintarMapaTarjeta();
-  document.querySelectorAll("#filtros select").forEach(x => { x.value = F[x.dataset.k] || ""; x.classList.toggle("on", !!x.value); });
+  FILTROS.forEach(([k,lb]) => { const d = document.querySelector(`#filtros details[data-k="${k}"]`); if(!d) return; d.classList.toggle("on", !!F[k].length); d.querySelector("summary").textContent = resumen(k,lb); d.querySelectorAll("input").forEach(x => x.checked = F[k].includes(x.value)); });
   const celda = (r, k, i) => {
     const d = `data-l="${esc(k.name)}" data-k="${k.key}"`;
     if(k.key === "PLANOAPROBADO") return `<td ${d}${r.np || r.planos.length || r.urls.length ? "" : ' class="vacio"'}><div class="pls">${r.np ? "-" : chipsPlanos(r)}</div></td>`;
@@ -735,7 +813,7 @@ function actualizar(){
     if(k.key === "BLOQUE") return `<td ${d} class="nw${v ? "" : " vacio"}">${esc(v)}</td>`;
     return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
   };
-  $("tbody").innerHTML = cur.length ? cur.map((r,i) => { const e = especialidad(r); return (e ? `<tr data-i="${i}" style="--esp:${e[2]}">` : `<tr data-i="${i}">`) + COLS.map((k,i) => celda(r,k,i)).join("") + seguimiento(r) + "</tr>"; }).join("")
+  $("tbody").innerHTML = cur.length ? cur.map((r,i) => { const e = especialidad(r); return (VER && (!i || valor(cur[i-1],"FECHA") !== valor(r,"FECHA")) ? separador(cur, r) : "") + (e ? `<tr data-i="${i}" style="--esp:${e[2]}">` : `<tr data-i="${i}">`) + COLS.map((k,i) => celda(r,k,i)).join("") + seguimiento(r) + "</tr>"; }).join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
 }
 
@@ -762,9 +840,9 @@ const MAPIDS = new Set([...MAPA.b.map(b => b.id), "EX16"]);
 const lab = id => id.replace(/(\d)([AB])$/, (_,d,l) => d + l.toLowerCase());
 function mapaNPI(){
   const q = $("q").value.trim().toLowerCase(), m = {};
-  rows.filter(r => FILTROS.every(([k]) => k==="bl" || !F[k] || r.f[k].includes(F[k])) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)))
+  rows.filter(r => FILTROS.every(([k]) => k==="bl" || pasa(r.f,k)) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)))
     .forEach(r => r.f.bl.forEach(v => { const id = nrm(v); if(MAPIDS.has(id)){ const o = m[id] ||= {n:0,code:v}; o.n++; } }));
-  const sel = F.bl ? [nrm(F.bl)] : [], cls = id => m[id] ? "r" : "n", tot = Object.values(m).reduce((a,o)=>a+o.n,0);
+  const sel = F.bl.map(nrm), cls = id => m[id] ? "r" : "n", tot = Object.values(m).reduce((a,o)=>a+o.n,0);
   const tip = b => `<b>${esc(lab(b.id))} · ${esc(b.n)}</b><br>` + (m[b.id] ? `${m[b.id].n} ítem${m[b.id].n===1?"":"s"} NPI` : "sin ítems NPI");
   const grp = MAPA.b.map(b => { const o = m[b.id], on = sel.includes(b.id);
     const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>` + (b.perim ? `<path class="hit" d="${b.d}"/>` : "");
@@ -775,7 +853,7 @@ function mapaNPI(){
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
   $("mapa").innerHTML = `<div class="mt">Plano de bloques<span>${tot} ítem${tot===1?"":"s"} · clic para filtrar</span></div><div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${vere}${grp}${labels}${gpsSvg()}</svg></div>`;
 }
-$("mapa").addEventListener("click", e => { const g = e.target.closest("[data-bl]"); if(!g) return; const v = g.dataset.bl; F.bl = F.bl === v ? "" : v; actualizar(); });
+$("mapa").addEventListener("click", e => { const g = e.target.closest("[data-bl]"); if(!g) return; const v = g.dataset.bl; F.bl = F.bl.includes(v) ? F.bl.filter(x => x !== v) : [...F.bl, v]; construirFiltros(); actualizar(); });
 document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("#mapa [data-tip]"), tip = $("tip");
   if(!t){ tip.classList.remove("on"); return; }
   tip.innerHTML = t.dataset.tip; tip.classList.add("on");
@@ -920,7 +998,7 @@ let RUTA_MANUAL = false;
 function abrirRutas(){
   const sel = $("rbl"), ids = MAPA.b.map(b => b.id).sort((a,b) => a.localeCompare(b,"es",{numeric:true}));
   sel.innerHTML = `<option value="">— elegir bloque —</option>` + ids.map(i => `<option value="${i}">${esc(lab(i))}</option>`).join("");
-  const pre = F.bl ? nrm(F.bl) : ""; RUTA_DEST = ids.includes(pre) ? pre : ""; sel.value = RUTA_DEST;
+  const pre = F.bl.length === 1 ? nrm(F.bl[0]) : ""; RUTA_DEST = ids.includes(pre) ? pre : ""; sel.value = RUTA_DEST;
   $("mo").classList.add("on"); document.body.style.overflow = "hidden"; actualizarRutas();
   cargarRed().then(actualizarRutas);
 }
@@ -996,13 +1074,20 @@ function cabecera(doc, img, desde, hasta){
   doc.text(doc.splitTextToSize("Proyecto: “Ampliación y Mejoramiento del Servicio de Formación Policial de la Escuela de Oficiales de la Policía Nacional del Perú”, SNIP 256073", 134), x+70, y+29, {align:"center", baseline:"middle"});
   t("Actualizado", x+152.5, y+29, 7); t(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}), x+177.5, y+29, 8, true);
 }
+// filtros de la pantalla (menos la fecha) aplicados a una fila de la hoja
+function pasaHoja(x){
+  const f = {esp:dividir(x.d[2], /\s*,\s*/), bl:dividir(x.d[3], /\n/), enc:dividir(x.d[4], /\n/), piso:dividir(x.d[5], /\s*,\s*/)};
+  const q = $("q").value.trim().toLowerCase();
+  return FILTROS.every(([k]) => pasa(f,k)) && (!q || (x.d.join(" ") + " " + (x.pl || "")).toLowerCase().includes(q));
+}
+const textoFiltros = () => FILTROS.filter(([k]) => F[k].length).map(([k,lb]) => `${lb}: ${F[k].join(", ")}`).concat($("q").value.trim() ? [`Búsqueda: ${$("q").value.trim()}`] : []).join("  |  ");
 async function informe(desde, hasta){
   const j = await (await fetch(API_URL, {cache:"no-store"})).json();
   if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
   const a = desde.replace(/-/g,""), b = hasta.replace(/-/g,"");
-  const filas = ejes(j.lista).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b)
+  const filas = ejes(j.lista).filter(x => iso(x.d[0]) >= a && iso(x.d[0]) <= b && pasaHoja(x))
     .sort((p,q) => iso(p.d[0]).localeCompare(iso(q.d[0])) || abc(p.d[3],q.d[3]));
-  if(!filas.length) throw new Error("No hay actividades en esas fechas.");
+  if(!filas.length) throw new Error(textoFiltros() ? "No hay actividades con esos filtros en esas fechas." : "No hay actividades en esas fechas.");
   const cuenta = l => { const n = {Realizado:0, Observado:0, Pendiente:0}; l.forEach(x => n[estadoFila(x)]++); return n; };
   const prog = filas.filter(x => !x.np), extra = filas.filter(x => x.np);
   const n = cuenta(prog), total = prog.length, img = await logo(), pc = (v, t) => t ? Math.round(100*v/t) + "%" : "-";
@@ -1039,7 +1124,7 @@ async function informe(desde, hasta){
     k++;
   }
   const paginas = doc.getNumberOfPages();
-  for(let i = 1; i <= paginas; i++){ doc.setPage(i); cabecera(doc,img,desde,hasta); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Página ${i} de ${paginas}`, 200, 291, {align:"right"}); }
+  for(let i = 1; i <= paginas; i++){ doc.setPage(i); cabecera(doc,img,desde,hasta); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(120); if(textoFiltros()) doc.text(doc.splitTextToSize("Filtros: " + textoFiltros(), 190)[0], 10, 45); doc.text(`Página ${i} de ${paginas}`, 200, 291, {align:"right"}); }
   doc.save(`Reporte_NPI_${dmy(desde).replace(/\//g,".")}_al_${dmy(hasta).replace(/\//g,".")}.pdf`);
 }
 $("informe").onclick = () => {
