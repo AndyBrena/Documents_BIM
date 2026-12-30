@@ -261,6 +261,17 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .ms>div{position:absolute;z-index:60;left:0;top:calc(100% + 2px);min-width:100%;width:max-content;max-width:min(320px,85vw);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.18);padding:.3rem 0}
 .ms label{display:flex;gap:.5rem;align-items:center;padding:.4rem .7rem;cursor:pointer;white-space:nowrap}.ms label:hover{background:#eef4ff}
 @media(max-width:560px){.ms{flex-basis:calc(50% - .3rem)}}
+.bk.r path,.bk.r circle,.bk.n path,.bk.n circle{fill:var(--ut)}.bk.n path,.bk.n circle{fill-opacity:.35}
+.bk.sw.r path,.bk.sw.n path{fill:var(--ut)}.bk.sw.n path{fill-opacity:.25}
+.bk.perim.r path,.bk.perim.n path{fill:none;stroke:var(--ut)}.bk.perim.n path{stroke-opacity:.45}
+.bk.perim path.hit{stroke:transparent!important}
+.bk.fuera{opacity:.15}
+.utfila{display:flex;gap:.6rem;align-items:stretch;flex:1;min-height:0;width:100%}.utfila .mapw{flex:1;min-width:0}
+.utley{display:flex;flex-direction:column;gap:.35rem;justify-content:center;flex:0 0 auto}
+.utley button{display:flex;align-items:center;gap:.5rem;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:.45rem .7rem;font:600 .82rem system-ui,sans-serif;color:#1e293b;cursor:pointer}
+.utley i{width:14px;height:14px;border-radius:4px}.utley b{margin-left:auto;padding-left:.6rem;color:#64748b}
+.utley button.on{border-color:#1b5192;background:#e6efff;box-shadow:0 0 0 1px #1b5192}
+@media(max-width:560px){.utfila{flex-direction:column}.utley{flex-direction:row;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -361,7 +372,7 @@ const NPI_ARCHIVO = "";
 
 let META = {}, COLS = [], rows = [], ETQ = "";
 const etiqueta = n => String(n||"").replace(/\.(xlsx|xlsm|xls)$/i,"").replace(/^NPI[\s_\-]*/i,"").replace(/[_]+/g," ").trim();
-let F = {esp:[], bl:[], enc:[], piso:[], link:""};
+let F = {esp:[], bl:[], enc:[], piso:[], ut:[], link:""};
 const FILTROS = [["esp","Especialidad","ESPECIALIDAD",true], ["bl","Bloque","BLOQUE",false], ["enc","Encargado","ENCARGADOC",false], ["piso","Piso","PISO",true]];
 
 // ===== LECTURA DEL EXCEL =====
@@ -451,7 +462,7 @@ function cargarDatos(res, nombre){
     o.txt = (r.cells.join(" ") + " " + r.planos.join(" ")).toLowerCase();
     return o;
   });
-  F = {esp:[], bl:[], enc:[], piso:[], link:""}; $("q").value = "";
+  F = {esp:[], bl:[], enc:[], piso:[], ut:[], link:""}; $("q").value = "";
   
   construirFiltros(); $("thead").innerHTML = "<tr>" + COLS.map(c => `<th>${esc(c.name)}</th>`).join("") + "</tr>"; actualizar();
 }
@@ -519,7 +530,7 @@ $("filtros").addEventListener("change", e => { const d = e.target.closest("detai
 // solo un desplegable abierto; se cierra al tocar fuera
 document.addEventListener("click", e => { const actual = e.target.closest && e.target.closest("details.ms"); if(!e.target.isConnected) return; document.querySelectorAll("details.ms[open]").forEach(d => { if(d !== actual) d.open = false; }); });
 $("q").oninput = () => actualizar();
-$("clear").onclick = () => { F = {esp:[], bl:[], enc:[], piso:[], link:""}; $("q").value = ""; construirFiltros(); actualizar(); };
+$("clear").onclick = () => { F = {esp:[], bl:[], enc:[], piso:[], ut:[], link:""}; $("q").value = ""; construirFiltros(); actualizar(); };
 
 // ===== COLORES POR ESPECIALIDAD =====
 // Topografía acompaña a otra especialidad: solo da color cuando va sola.
@@ -720,7 +731,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && row
 const tieneLink = r => r.urls.length > 0;
 function filtrar(){
   const q = $("q").value.trim().toLowerCase();
-  return rows.filter(r => FILTROS.every(([k]) => pasa(r.f,k)) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)));
+  return rows.filter(r => FILTROS.every(([k]) => pasa(r.f,k)) && pasaUT(r.f.bl) && (!F.link || (F.link === "Con link") === tieneLink(r)) && (!q || r.txt.includes(q)));
 }
 function chipsPlanos(r){
   const u = r.urls, p = r.planos;
@@ -846,14 +857,16 @@ function mapaNPI(){
   const tip = b => `<b>${esc(lab(b.id))} · ${esc(b.n)}</b><br>` + (m[b.id] ? `${m[b.id].n} ítem${m[b.id].n===1?"":"s"} NPI` : "sin ítems NPI");
   const grp = MAPA.b.map(b => { const o = m[b.id], on = sel.includes(b.id);
     const shape = b.c ? b.c.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join("") : `<path d="${b.d}"/>` + (b.perim ? `<path class="hit" d="${b.d}"/>` : "");
-    return `<g class="bk ${cls(b.id)}${on?" on":""}${b.perim?" perim":""}" ${o ? `data-bl="${esc(o.code)}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`; }).join("");
+    return `<g style="--ut:${UTCOL[utDe(b.id)] || "#cbd5e1"}" class="bk ${cls(b.id)}${on?" on":""}${F.ut.length && !F.ut.includes(utDe(b.id))?" fuera":""}${b.perim?" perim":""}" ${o ? `data-bl="${esc(o.code)}"` : ""} data-tip="${esc(tip(b))}">${shape}</g>`; }).join("");
   const so = m.EX16, son = sel.includes("EX16");
-  const vere = `<g class="bk sw ${cls("EX16")}${son?" on":""}" ${so ? `data-bl="${esc(so.code)}"` : ""} data-tip="${esc("<b>EX16 · Veredas y alamedas</b><br>" + (so ? so.n + " ítems NPI" : "sin ítems NPI"))}"><path d="${MAPA.sw}"/></g>`;
+  const vere = `<g style="--ut:${UTCOL.UT6}" class="bk sw ${cls("EX16")}${son?" on":""}${F.ut.length && !F.ut.includes("UT6")?" fuera":""}" ${so ? `data-bl="${esc(so.code)}"` : ""} data-tip="${esc("<b>EX16 · Veredas y alamedas</b><br>" + (so ? so.n + " ítems NPI" : "sin ítems NPI"))}"><path d="${MAPA.sw}"/></g>`;
   const labels = MAPA.b.filter(b => m[b.id]).map(b => `<text class="mlb" x="${b.lx}" y="${b.ly}">${esc(lab(b.id))}</text>`).join("");
   const ex = MAPA.ex.map(d => `<path class="mex" d="${d}" data-tip="Área existente"/>`).join("");
-  $("mapa").innerHTML = `<div class="mt">Plano de bloques<span>${tot} ítem${tot===1?"":"s"} · clic para filtrar</span></div><div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${vere}${grp}${labels}${gpsSvg()}</svg></div>`;
+  const porUT = {}; Object.entries(m).forEach(([id,o]) => porUT[utDe(id)] = (porUT[utDe(id)] || 0) + o.n);
+  const leyUT = `<div class="utley">${Object.keys(UTCOL).map(u => `<button type="button" data-ut="${u}" class="${F.ut.includes(u) ? "on" : ""}" aria-pressed="${F.ut.includes(u)}"><i style="background:${UTCOL[u]}"></i><span>${u}</span><b>${porUT[u] || 0}</b></button>`).join("")}</div>`;
+  $("mapa").innerHTML = `<div class="mt">Plano de bloques<span>${tot} ítem${tot===1?"":"s"} · clic para filtrar</span></div><div class="utfila"><div class="mapw"><svg class="mapsvg${sel.length?" has-sel":""}" viewBox="${MAPA.vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><path d="${MAPA.bd}" fill="#f8fafc"/>${ex}${vere}${grp}${labels}${gpsSvg()}</svg></div>${leyUT}</div>`;
 }
-$("mapa").addEventListener("click", e => { const g = e.target.closest("[data-bl]"); if(!g) return; const v = g.dataset.bl; F.bl = F.bl.includes(v) ? F.bl.filter(x => x !== v) : [...F.bl, v]; construirFiltros(); actualizar(); });
+$("mapa").addEventListener("click", e => { const u = e.target.closest("[data-ut]"); if(u){ const k = u.dataset.ut; F.ut = F.ut.includes(k) ? F.ut.filter(x => x !== k) : [...F.ut, k]; actualizar(); return; } const g = e.target.closest("[data-bl]"); if(!g) return; const v = g.dataset.bl; F.bl = F.bl.includes(v) ? F.bl.filter(x => x !== v) : [...F.bl, v]; construirFiltros(); actualizar(); });
 document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("#mapa [data-tip]"), tip = $("tip");
   if(!t){ tip.classList.remove("on"); return; }
   tip.innerHTML = t.dataset.tip; tip.classList.add("on");
@@ -1038,8 +1051,10 @@ function dona(n, total){
   return c.toDataURL("image/png");
 }
 // UT de cada bloque, según los nombres de los planos de BIM360
-const UTS = {UT3:"B02 B04 B05A B05B", UT4:"B01 B03 B09 B14A B14B B17 B18 B19 B23 B24 B26", UT5:"B06 B07 B15 B16 B20 B21 B22 B25 EX10 EX11A EX11B", UT6:"B27 B28 B30 EX02 EX03 EX05 EX12 EX13 EX14 EX15 EX16 EX17", UT7:"B08", UT8:"B10 B11 B12 B13"};
-const utDe = bl => { const b = String(bl).toUpperCase().replace(/\s/g,""); return Object.keys(UTS).find(u => UTS[u].split(" ").includes(b)) || "Sin UT"; };
+const UTS = {UT2:"B31 B32 B33 B34 OEG", UT3:"B02 B04 B05A B05B", UT4:"B01 B03 B09 B14A B14B B17 B18 B19 B23 B24 B26", UT5:"B06 B07 B15 B16 B20 B21 B22 B25 EX06 EX07 EX08 EX09 EX10 EX11A EX11B", UT6:"B10 B11 B12 B13 B27 B28 B30 EX01 EX02 EX03 EX04 EX05 EX12 EX13 EX14 EX15 EX16 EX17", UT7:"B08"};
+const UTCOL = {UT2:"#f0a14a", UT3:"#ef6a6a", UT4:"#b25cb8", UT5:"#6e74f2", UT6:"#27c7d4", UT7:"#84d65a"};
+const utDe = bl => { const b = nrm(bl); return Object.keys(UTS).find(u => UTS[u].split(" ").some(x => nrm(x) === b)) || "Sin UT"; };
+const pasaUT = bl => !F.ut.length || bl.some(v => F.ut.includes(utDe(v)));
 // misma regla que el color de las tarjetas: Topografía solo cuenta cuando va sola
 const espDe = t => { const l = String(t).split(",").map(norm), p = l.find(x => !x.includes("TOPOGRAF")) || l[0] || "", e = ESPS.find(e => p.includes(e[0])); return e ? e[1] : "Otras"; };
 const COLX = [170, 179, 188, 200];  // columnas de % a la derecha de las barras
@@ -1078,9 +1093,9 @@ function cabecera(doc, img, desde, hasta){
 function pasaHoja(x){
   const f = {esp:dividir(x.d[2], /\s*,\s*/), bl:dividir(x.d[3], /\n/), enc:dividir(x.d[4], /\n/), piso:dividir(x.d[5], /\s*,\s*/)};
   const q = $("q").value.trim().toLowerCase();
-  return FILTROS.every(([k]) => pasa(f,k)) && (!q || (x.d.join(" ") + " " + (x.pl || "")).toLowerCase().includes(q));
+  return FILTROS.every(([k]) => pasa(f,k)) && pasaUT(f.bl) && (!q || (x.d.join(" ") + " " + (x.pl || "")).toLowerCase().includes(q));
 }
-const textoFiltros = () => FILTROS.filter(([k]) => F[k].length).map(([k,lb]) => `${lb}: ${F[k].join(", ")}`).concat($("q").value.trim() ? [`Búsqueda: ${$("q").value.trim()}`] : []).join("  |  ");
+const textoFiltros = () => FILTROS.filter(([k]) => F[k].length).map(([k,lb]) => `${lb}: ${F[k].join(", ")}`).concat(F.ut.length ? [`UT: ${F.ut.join(", ")}`] : []).concat($("q").value.trim() ? [`Búsqueda: ${$("q").value.trim()}`] : []).join("  |  ");
 async function informe(desde, hasta){
   const j = await (await fetch(API_URL, {cache:"no-store"})).json();
   if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
