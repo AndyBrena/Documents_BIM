@@ -235,7 +235,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 #ley em[style*="#e3f4fd"]{background:#38bdf8!important}
 #ley em[style*="#f1e6dc"]{background:#a0673c!important}
 }
-.rango{display:flex;gap:.5rem;flex-wrap:wrap}.rango label{display:flex;align-items:center;gap:.35rem;font-size:.82rem;color:#475569}.rango input{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}
+.rango select{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}.rango{display:flex;gap:.5rem;flex-wrap:wrap}.rango label{display:flex;align-items:center;gap:.35rem;font-size:.82rem;color:#475569}.rango input{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}
 #tbody tr.grp{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:1rem 0 .5rem!important}
 #tbody tr.grp td{display:flex!important;align-items:center;gap:.7rem;width:100%!important;padding:0!important;border:0!important;background:none!important;color:#1e3a5f;font-weight:700;white-space:nowrap}
 #tbody tr.grp td::before{content:none!important}#tbody tr.grp td::after{content:"";flex:1;height:2px;background:#1b5192;opacity:.35}
@@ -273,8 +273,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div id="ley"></div>
 
   <div class="card bar">
-    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" placeholder="Buscar en el NPI..."></div>
-    <div class="rango"><label>Desde <input type="date" id="desde"></label><label>Hasta <input type="date" id="hasta"></label></div>
+    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" list="l_npi" placeholder="Buscar en el NPI o N° de NPI..."><datalist id="l_npi"></datalist></div>
+    <div class="rango"><select id="npisel" title="Elegir un NPI guardado"></select><label>Desde <input type="date" id="desde"></label><label>Hasta <input type="date" id="hasta"></label></div>
     <div id="filtros" class="sels"></div>
     <button class="btn" id="clear"><i class="fa-solid fa-xmark"></i> Limpiar</button>
   </div>
@@ -740,6 +740,24 @@ function separador(cur, r){
   const f = valor(r,"FECHA"), mismos = cur.filter(x => valor(x,"FECHA") === f), num = (mismos.find(x => x.npi && x.npi !== "NO PROGRAMADA") || {}).npi;
   return `<tr class="grp"><td colspan="${COLS.length}">NPI ${num ? "N° " + esc(num) + " · " : "del "}${esc(f)} <small>${mismos.length} ítems</small></td></tr>`;
 }
+// NPI guardados en la hoja, del más reciente al más antiguo
+function listaNPI(){
+  const m = new Map();
+  REG.forEach(x => { const k = iso(x.d[0]), v = m.get(k) || {f:x.d[0], n:""}; if(x.n && x.n !== "NO PROGRAMADA") v.n = x.n; m.set(k, v); });
+  return [...m].sort((a,b) => b[0].localeCompare(a[0])).map(([k,v]) => ({k, t:(v.n ? "NPI " + v.n + " · " : "NPI del ") + v.f}));
+}
+function pintarNPI(){
+  const l = listaNPI(), a = $("desde").value.replace(/-/g,""), b = $("hasta").value.replace(/-/g,"");
+  $("npisel").innerHTML = '<option value="">NPI actual</option>' + l.map(x => `<option value="${x.k}">${esc(x.t)}</option>`).join("");
+  $("npisel").value = a && a === b && l.some(x => x.k === a) ? a : "";
+  $("l_npi").innerHTML = l.map(x => `<option value="${esc(x.t)}">`).join("");
+}
+function verNPI(k){
+  const f = k ? k.slice(0,4) + "-" + k.slice(4,6) + "-" + k.slice(6) : "";
+  $("desde").value = $("hasta").value = f; $("desde").onchange();
+}
+$("npisel").onchange = () => verNPI($("npisel").value);
+$("q").addEventListener("input", () => { const x = listaNPI().find(y => y.t === $("q").value); if(x){ $("q").value = ""; verNPI(x.k); } });
 function mezclar(){
   if(!COLS.length) return;
   if(VER){ rows = delRango(); construirFiltros(); return; }
@@ -752,7 +770,7 @@ function mezclar(){
   rows = base.concat(extra); construirFiltros();
 }
 function actualizar(){
-  mezclar();
+  mezclar(); pintarNPI();
   const cur = filtrar();
     $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(VER ? "Anteriores" : META.npi || "—")}</b><i></i><strong>${esc(VER ? new Set(rows.map(r => valor(r,"FECHA"))).size + " NPI" : ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
