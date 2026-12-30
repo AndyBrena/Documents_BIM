@@ -235,6 +235,11 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 #ley em[style*="#e3f4fd"]{background:#38bdf8!important}
 #ley em[style*="#f1e6dc"]{background:#a0673c!important}
 }
+.rango{display:flex;gap:.5rem;flex-wrap:wrap}.rango label{display:flex;align-items:center;gap:.35rem;font-size:.82rem;color:#475569}.rango input{border:1px solid #e2e8f0;border-radius:8px;padding:.45rem .5rem;font:inherit}
+#tbody tr.grp{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:1rem 0 .5rem!important}
+#tbody tr.grp td{display:flex!important;align-items:center;gap:.7rem;width:100%!important;padding:0!important;border:0!important;background:none!important;color:#1e3a5f;font-weight:700;white-space:nowrap}
+#tbody tr.grp td::before{content:none!important}#tbody tr.grp td::after{content:"";flex:1;height:2px;background:#1b5192;opacity:.35}
+#tbody tr.grp small{font-weight:500;color:#64748b}
 </style>
 </head>
 <body>
@@ -269,6 +274,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 
   <div class="card bar">
     <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="text" placeholder="Buscar en el NPI..."></div>
+    <div class="rango"><label>Desde <input type="date" id="desde"></label><label>Hasta <input type="date" id="hasta"></label></div>
     <div id="filtros" class="sels"></div>
     <button class="btn" id="clear"><i class="fa-solid fa-xmark"></i> Limpiar</button>
   </div>
@@ -710,8 +716,33 @@ function corregir(r){
   r.cells = r.corr ? COLS.map((c,i) => CAMPOS.includes(c.key) ? x.d[CAMPOS.indexOf(c.key)] : r.orig[i]) : r.orig;
   return preparar(r);
 }
+let VER = false, ACTUAL = null;   // viendo NPI anteriores
+function delRango(){
+  const a = $("desde").value.replace(/-/g,""), b = $("hasta").value.replace(/-/g,"");
+  const lista = REG.filter(x => { const k = iso(x.d[0]); return (!a || k >= a) && (!b || k <= b); }).sort((p,q) => iso(q.d[0]).localeCompare(iso(p.d[0])));
+  let dia = "", n = 0;
+  return lista.map(x => {
+    if(x.d[0] !== dia){ dia = x.d[0]; n = 0; }
+    n++;
+    const cells = COLS.map(c => { const i = CAMPOS.indexOf(c.key); return i >= 0 ? x.d[i] : c.key === "ITEM" ? String(n) : c.key === "PLANOAPROBADO" ? (x.pl || "") : ""; });
+    return preparar({cells, planos:dividir(x.pl, /\s*\/\s*/), urls:x.ln || [], np:x.np, id:x.id, corr:x.c, npi:x.n || "", f:{}});
+  });
+}
+$("desde").onchange = $("hasta").onchange = () => {
+  const activo = !!($("desde").value || $("hasta").value);
+  if(activo && !VER) ACTUAL = rows;
+  if(!activo && VER){ rows = ACTUAL; construirFiltros(); }
+  VER = activo; $("sync").disabled = $("nueva").disabled = VER; actualizar();
+};
+$("clear").addEventListener("click", () => { if(VER){ $("desde").value = $("hasta").value = ""; $("desde").onchange(); } });
+// separador: a qué NPI pertenece cada grupo
+function separador(cur, r){
+  const f = valor(r,"FECHA"), mismos = cur.filter(x => valor(x,"FECHA") === f), num = (mismos.find(x => x.npi && x.npi !== "NO PROGRAMADA") || {}).npi;
+  return `<tr class="grp"><td colspan="${COLS.length}">NPI ${num ? "N° " + esc(num) + " · " : "del "}${esc(f)} <small>${mismos.length} ítems</small></td></tr>`;
+}
 function mezclar(){
   if(!COLS.length) return;
+  if(VER){ rows = delRango(); construirFiltros(); return; }
   const base = rows.filter(r => !r.np).map(corregir), fechas = new Set(base.map(r => iso(valor(r,"FECHA"))));
   fechas.add(iso(new Date().toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})));
   const extra = REG.filter(x => x.np && fechas.has(iso(x.d[0])) && !base.some(r => r.id === x.id && iso(valor(r,"FECHA")) === iso(x.d[0]))).map((x,n) => {
@@ -723,7 +754,7 @@ function mezclar(){
 function actualizar(){
   mezclar();
   const cur = filtrar();
-    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(META.npi || "—")}</b><i></i><strong>${esc(ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
+    $("kpis").innerHTML = `<div class="hero"><span>NPI N°</span><b>${esc(VER ? "Anteriores" : META.npi || "—")}</b><i></i><strong>${esc(VER ? new Set(rows.map(r => valor(r,"FECHA"))).size + " NPI" : ETQ || META.fecha || "")}</strong>${leyenda()}</div>`;
   $("ley").innerHTML = leyenda();
   $("count").textContent = `${cur.length} de ${rows.length} ítems`;
   mapaNPI(); ULT = cur; pintarMapaTarjeta();
@@ -735,7 +766,7 @@ function actualizar(){
     if(k.key === "BLOQUE") return `<td ${d} class="nw${v ? "" : " vacio"}">${esc(v)}</td>`;
     return `<td ${d} class="${k.key === "DESCRIPCION" ? "wd" : "nw"}${v ? "" : " vacio"}">${esc(v)}</td>`;
   };
-  $("tbody").innerHTML = cur.length ? cur.map((r,i) => { const e = especialidad(r); return (e ? `<tr data-i="${i}" style="--esp:${e[2]}">` : `<tr data-i="${i}">`) + COLS.map((k,i) => celda(r,k,i)).join("") + seguimiento(r) + "</tr>"; }).join("")
+  $("tbody").innerHTML = cur.length ? cur.map((r,i) => { const e = especialidad(r); return (VER && (!i || valor(cur[i-1],"FECHA") !== valor(r,"FECHA")) ? separador(cur, r) : "") + (e ? `<tr data-i="${i}" style="--esp:${e[2]}">` : `<tr data-i="${i}">`) + COLS.map((k,i) => celda(r,k,i)).join("") + seguimiento(r) + "</tr>"; }).join("")
     : `<tr><td class="empty" colspan="${Math.max(COLS.length,1)}">${rows.length ? "No hay ítems con esos filtros." : "Sin datos todavía."}</td></tr>`;
 }
 
