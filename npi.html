@@ -578,10 +578,10 @@ function seguimiento(r){
   return `<td data-k="SEGUIMIENTO"><div class="seg">
 ${r.np ? '<span class="np">NO PROGRAMADA</span>' : ""}
 <button type="button" class="btn edit${r.corr ? " ok" : ""}" data-e="${esc(a)}" data-f="${esc(f)}" title="${r.corr ? "Corregido: " + esc(r.corr) : "Corregir datos"}"><i class="fa-solid fa-pen"></i></button>
-<label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> ${h ? "Realizado" : "Marcar como realizado"}${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
+<label class="${h ? "hecho" : o ? "off" : ""}"><input type="checkbox" ${d} data-p="HECHO"${h ? " checked" : ""}${o ? " disabled" : ""}> Liberado${h ? ` <small>${esc(h.u)} · ${esc(h.f)}</small>` : ""}</label>
 <label class="${o ? "obs" : ""}"><input type="checkbox" class="x" ${d} data-p="OBS"${o ? " checked" : ""}> Observado${o ? ` <small>${esc(o.ou)}</small>` : ""}</label>
 ${reprog(a, f) ? `<span class="rp">${esc(reprog(a, f))}</span>` : ""}
-${antes && !h ? `<span class="antes">Realizado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
+${antes && !h ? `<span class="antes"> Liberado antes: ${esc(corta(antes.d[0]))}</span>` : ""}
 <button type="button" class="btn" data-c="${esc(a)}" data-f="${esc(f)}"><i class="fa-solid fa-camera"></i> Foto</button>
 ${fotos.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="mf" loading="lazy" alt="Foto" src="https://drive.google.com/thumbnail?id=${esc(idFoto(u))}&sz=w200"></a>`).join("")}
 <button type="button" class="btn hbtn" data-h="${esc(a)}" title="Historial del piso y sector"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></div></td>`;
