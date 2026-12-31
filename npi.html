@@ -219,7 +219,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .header .acts .btn i{font-size:1.05rem}
 .header .acts .btn::after{font-size:.55rem;font-weight:600}
 .header .acts a.btn::after{content:"Inicio"}.header .acts a#apk::after{content:"App"}
-#gps::after{content:"Ubicación"}#rutas::after{content:"Rutas"}#nueva::after{content:"Nueva"}#sync::after{content:"Actualizar"}#informe::after{content:"Reporte"}#instalar::after{content:"Instalar"}#quien::after{content:"Nombre"}#qnom{display:none}#salir::after{content:"Salir"}
+#gps::after{content:"Ubicación"}#rutas::after{content:"Rutas"}#nueva::after{content:"Nueva"}#cestados::after{content:"Estados"}#sync::after{content:"Actualizar"}#informe::after{content:"Reporte"}#instalar::after{content:"Instalar"}#quien::after{content:"Nombre"}#qnom{display:none}#salir::after{content:"Salir"}
 #gps.on{background:#2563eb;color:#fff}
 @media(min-width:901px){body{overflow-x:clip}.header .acts{flex:0 0 100vw;width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);border-radius:0;box-sizing:border-box;padding:.45rem;gap:4px}.header .acts .btn i{font-size:1.2rem}.header .acts .btn::after{font-size:.78rem}.header .acts .btn{padding:.6rem 0;cursor:pointer}.header .acts .btn:hover{background:#24497d;color:#fff}}
 @media(max-width:900px){
@@ -293,6 +293,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
       <button class="btn" id="nueva"><i class="fa-solid fa-plus"></i> Nueva actividad</button>
+      <button class="btn" id="cestados"><i class="fa-solid fa-list-check"></i> Cargar estados</button>
+      <input type="file" id="fest" accept=".xlsx,.xlsm,.xls" hidden>
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
       <a class="btn" id="apk" href="NPI.apk" download hidden><i class="fa-solid fa-download"></i> Descargar app</a>
       <button class="btn" id="informe"><i class="fa-solid fa-file-pdf"></i> Reporte</button>
@@ -326,6 +328,11 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 </div>
 
+<dialog id="est" style="width:min(720px,94vw);max-height:86vh;border:0;border-radius:12px;padding:1rem">
+  <b id="etit" style="font-size:1.05rem"></b>
+  <div id="elist" style="max-height:60vh;overflow:auto;margin:.8rem 0;font-size:.85rem;line-height:1.45"></div>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn" id="ecancel" type="button">Cancelar</button><button class="btn" id="eok" type="button">Guardar estados</button></div>
+</dialog>
 <dialog id="hist"><div class="htop"><b id="htit"></b><div class="hley"><span class="p">Pendiente</span><span class="v">Verificado</span><span class="r">Reprogramado</span><span class="o">Observado</span></div><button class="btn" id="hclose"><i class="fa-solid fa-xmark"></i> Cerrar</button></div><div class="hlist" id="hlist"></div></dialog>
 
 <dialog id="login"><form method="dialog">
@@ -648,6 +655,65 @@ $("sync").onclick = async () => {
     aviso("Seguimiento actualizado.", true); actualizar();
   }catch(e){ aviso("<b>No se actualizó:</b> " + esc(e.message || "sin conexión")); }
   $("sync").disabled = false;
+};
+// ===== CARGAR ESTADOS desde un Excel NPI lleno (no cambia el NPI en pantalla) =====
+let porGuardar = [];
+$("cestados").onclick = () => $("fest").click();
+$("ecancel").onclick = () => $("est").close();
+$("fest").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    aviso("Leyendo estados…", true);
+    const res = leer(new Uint8Array(await f.arrayBuffer()));
+    const col = p => res.cols.findIndex(c => c.key.startsWith(p)), ie = col("ESTADO");
+    if(ie < 0) throw new Error("El archivo no tiene la columna ESTADO DE LIBERACIÓN.");
+    const j = await (await fetch(API_URL, {cache:"no-store"})).json();
+    if(!j.ok) throw new Error("No se pudo leer el seguimiento.");
+    REG = ejes(j.lista); actualizar();
+    const val = (r, k) => { const i = res.cols.findIndex(c => c.key === k); return i < 0 ? "" : r.cells[i]; };
+    const g = {cambia:[], igual:[], rep:[], nada:[], raro:[], vacio:0}, fechas = new Set();
+    porGuardar = [];
+    res.rows.forEach(r => {
+      const t = norm(r.cells[ie]), fecha = val(r, "FECHA"); if(fecha) fechas.add(fecha);
+      const txt = [val(r,"ITEM"), val(r,"BLOQUE"), val(r,"PISO"), val(r,"ELEMENTO"), val(r,"DESCRIPCION")].filter(Boolean).join(" · ");
+      if(!t){ g.vacio++; return; }
+      const est = /^(LIBERAD|REALIZAD)/.test(t) ? "LIBERADO" : /^OBSERVAD/.test(t) ? "OBSERVADO" : /^REPROGRAMAD/.test(t) ? "REPROGRAMADO" : "";
+      if(!est){ g.raro.push(txt + " → " + r.cells[ie]); return; }
+      if(est === "REPROGRAMADO"){ g.rep.push(txt); return; }
+      const id = canon(["BLOQUE","PISO","SECTOR","EJES","ELEMENTO","DESCRIPCION"].map(k => norm(val(r, k))).join("|"));
+      const x = REG.find(y => y.id === id && iso(y.d[0]) === iso(fecha));
+      if(!x){ g.nada.push(txt); return; }
+      if(est === "OBSERVADO" ? x.o === "SI" : (x.r === "SI" && x.o !== "SI")){ g.igual.push(txt); return; }
+      porGuardar.push({x, est}); g.cambia.push(`<b>${est}</b> — ${esc(txt)}`);
+    });
+    aviso("", true);
+    const bloque = (t, l, seguro) => l.length ? `<p style="margin:.7rem 0 .2rem"><b>${t} (${l.length})</b></p>` + l.map(v => `<div>${seguro ? v : esc(v)}</div>`).join("") : "";
+    $("etit").textContent = `NPI ${res.meta.npi || "?"} · ${[...fechas].join(", ") || "sin fecha"}`;
+    $("elist").innerHTML = bloque("Se actualizarán", g.cambia, true) + bloque("Ya estaban guardados", g.igual) + bloque("No encontrados en el seguimiento (no se tocan)", g.nada)
+      + bloque("Reprogramados (la hoja lo calcula sola)", g.rep) + bloque("Estado no reconocido", g.raro) + (g.vacio ? `<p>${g.vacio} sin estado.</p>` : "");
+    $("eok").hidden = !porGuardar.length;
+    $("est").showModal();
+  }catch(err){ aviso("<b>No se cargaron los estados:</b> " + esc(err.message || "sin conexión")); }
+};
+$("eok").onclick = async () => {
+  $("est").close();
+  const u = await pedirUsuario(); if(!u) return;
+  const lote = porGuardar; porGuardar = []; let n = 0;
+  $("cestados").disabled = true;
+  try{
+    for(const {x, est} of lote){
+      aviso(`Guardando estados… ${n + 1} de ${lote.length}`, true);
+      const base = {act:x.id, datos:x.d, usuario:u.usuario, npi:x.n || ""};
+      if(est === "OBSERVADO") await enviar({...base, tipo:"OBS", marcado:true});
+      else {
+        if(x.o === "SI") await enviar({...base, tipo:"OBS", marcado:false});
+        if(x.r !== "SI" || x.o === "SI") await enviar({...base, marcado:true});
+      }
+      n++;
+    }
+    aviso(`Estados guardados: ${n}.`, true);
+  }catch(err){ aviso(`<b>Se guardaron ${n} de ${lote.length}:</b> ${esc(err.message || "sin conexión")}. Vuelva a cargar el archivo.`); }
+  $("cestados").disabled = false; actualizar();
 };
 function pedirUsuario(){
   // En celular se usa el correo con el que ingresó en index.html
