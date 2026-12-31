@@ -293,7 +293,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       <button class="btn" id="instalar" hidden><i class="fa-solid fa-download"></i> Instalar app</button>
       <button class="btn" id="quien"><i class="fa-solid fa-user-pen"></i> <span id="qnom">Poner nombre</span></button>
       <button class="btn" id="nueva"><i class="fa-solid fa-plus"></i> Nueva actividad</button>
-      <button class="btn" id="cestados"><i class="fa-solid fa-list-check"></i> Cargar estados</button>
+      <button class="btn" id="cestados" hidden><i class="fa-solid fa-list-check"></i> Cargar estados</button>
       <input type="file" id="fest" accept=".xlsx,.xlsm,.xls" hidden>
       <button class="btn" id="sync"><i class="fa-solid fa-rotate"></i> Actualizar Seguimiento</button>
       <a class="btn" id="apk" href="NPI.apk" download hidden><i class="fa-solid fa-download"></i> Descargar app</a>
@@ -623,6 +623,9 @@ function pintarUsuario(){
   const movil = correo && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   $("quien").hidden = !!movil;   // en celular manda el correo del login
   $("qnom").textContent = u ? u.usuario + " · cambiar" : "Poner nombre";
+  // "Cargar estados" solo para Andy, BIM o Breña (en celular vale el correo del login)
+  const quien = String((movil ? correo : u && u.usuario) || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  $("cestados").hidden = !(movil ? /ANDY|BRENA|BIM/ : /(^|[^A-Z])(ANDY|BIM|BRENA)([^A-Z]|$)/).test(quien);
 }
 $("quien").onclick = async () => {
   const antes = guardado("npi_usuario");
@@ -722,7 +725,7 @@ function pedirUsuario(){
   const s = guardado("npi_usuario");
   if(s) return Promise.resolve(s);
   return new Promise(ok => { const d = $("login"); d.returnValue = ""; d.showModal();
-    d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); ok(u); }, {once:true}); });
+    d.addEventListener("close", () => { const u = d.returnValue === "ok" ? {usuario:$("usu").value.trim()} : null; if(u) guardado("npi_usuario", u); pintarUsuario(); ok(u); }, {once:true}); });
 }
 // ===== ACTIVIDAD NO PROGRAMADA =====
 $("nueva").onclick = () => {
